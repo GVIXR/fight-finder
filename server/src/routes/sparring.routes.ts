@@ -209,6 +209,14 @@ export function sparringRoutes(ctx: Ctx): Router {
         return;
       }
       ctx.db.prepare(`UPDATE sparring_matches SET status = 'ended' WHERE id = ?`).run(m.id);
+      // Closing the match also closes messaging for this pair: the sparring
+      // relationship is over, so the accepted request no longer gates chat.
+      ctx.db
+        .prepare(
+          `UPDATE sparring_requests SET status = 'ended'
+           WHERE id = (SELECT request_id FROM sparring_matches WHERE id = ?) AND status = 'accepted'`,
+        )
+        .run(m.id);
       const partnerId = m.a_id === me.id ? m.b_id : m.a_id;
       notify(ctx.db, partnerId, 'match_ended', { matchId: m.id });
       res.json({ ok: true });
