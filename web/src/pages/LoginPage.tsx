@@ -1,0 +1,115 @@
+import { useState, type FormEvent } from 'react';
+import { api } from '../api';
+import { toast } from '../App';
+
+export default function LoginPage({ onAuthed }: { onAuthed: () => Promise<void> }) {
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [nickname, setNickname] = useState('');
+  const [birthDate, setBirthDate] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      if (mode === 'login') {
+        await api.login({ email, password });
+      } else {
+        await api.register({ email, password, nickname, birthDate });
+      }
+      await onAuthed();
+      toast(mode === 'login' ? 'Welcome back 🥊' : 'Account created — welcome to the ring!');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div>
+      <div className="hero">
+        <div className="logo">
+          FIGHT<br />
+          <em>FINDER</em>
+        </div>
+        <p>Find sparring partners, crews and events near you. Built around consent, safety and fair matching.</p>
+      </div>
+      <div className="auth-wrap">
+        <form onSubmit={submit}>
+          {mode === 'register' && (
+            <>
+              <div className="field">
+                <label htmlFor="nickname">Fighter nickname</label>
+                <input
+                  id="nickname"
+                  className="input"
+                  value={nickname}
+                  onChange={(e) => setNickname(e.target.value)}
+                  placeholder="e.g. ringo_jab"
+                  required
+                  minLength={3}
+                  maxLength={24}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="birthDate">Date of birth (18+ only)</label>
+                <input
+                  id="birthDate"
+                  className="input"
+                  type="date"
+                  value={birthDate}
+                  onChange={(e) => setBirthDate(e.target.value)}
+                  required
+                />
+              </div>
+            </>
+          )}
+          <div className="field">
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              className="input"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              required
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="password">Password</label>
+            <input
+              id="password"
+              className="input"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={mode === 'register' ? 'At least 10 characters' : ''}
+              required
+              minLength={mode === 'register' ? 10 : 1}
+            />
+          </div>
+          {error && <p className="safety-note" style={{ marginBottom: 12 }}>{error}</p>}
+          <button className="btn primary block" disabled={busy}>
+            {busy ? '…' : mode === 'login' ? 'Enter the ring' : 'Create account'}
+          </button>
+        </form>
+        <div className="auth-toggle">
+          {mode === 'login' ? (
+            <>New here? <button onClick={() => setMode('register')}>Create an account</button></>
+          ) : (
+            <>Already registered? <button onClick={() => setMode('login')}>Log in</button></>
+          )}
+        </div>
+        <p className="faint" style={{ marginTop: 24, textAlign: 'center' }}>
+          Fight Finder is 18+. Sparring requires mutual consent and clear rules — no exceptions.
+        </p>
+      </div>
+    </div>
+  );
+}

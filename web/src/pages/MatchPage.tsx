@@ -1,0 +1,206 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api, type Fighter, type MatchScore } from '../api';
+import { Empty, FighterCard, Loading } from '../components';
+import { toast } from '../App';
+
+interface Candidate {
+  fighter: Fighter;
+  score: MatchScore;
+}
+
+interface SparringRequest {
+  id: number;
+  status: string;
+  message: string;
+  ruleset: string;
+  venueType: string;
+  gearRequired: string[];
+  createdAt: string;
+  requester: Fighter;
+  addressee: Fighter;
+  viewerRole: 'requester' | 'addressee';
+}
+
+interface SparringMatch {
+  id: number;
+  partner: Fighter;
+  request: SparringRequest;
+}
+
+const FLAG_LABEL: Record<string, string> = {
+  'skill-gap': 'Skill gap — talk intensity first',
+  'weight-gap': 'Weight gap — agree on rules carefully',
+  'far-away': 'Far away — plan travel',
+  'no-schedule-overlap': 'Schedules may not overlap',
+};
+
+export default function MatchPage({ me }: { me: Fighter }) {
+  const navigate = useNavigate();
+  const [tab, setTab] = useState<'candidates' | 'requests' | 'matches'>('candidates');
+  const [candidates, setCandidates] = useState<Candidate[] | null>(null);
+  const [inbox, setInbox] = useState<SparringRequest[]>([]);
+  const [outbox, setOutbox] = useState<SparringRequest[]>([]);
+  const [matches, setMatches] = useState<SparringMatch[]>([]);
+  const [outboxShown, setOutboxShown] = useState(false);
+
+  useEffect(() => {
+    api.get<{ candidates: Candidate[]; needsProfile?: boolean }>('/matching/candidates?limit=25').then((d) => {
+      setCandidates(d.candidates ?? []);
+    }).catch(() => setCandidates([]));
+    reloadRequests();
+  }, []);
+
+  function reloadRequests() {
+    api.get<{ requests: SparringRequest[] }>('/sparring/requests?box=in').then((d) => setInbox(d.requests));
+    api.get<{ requests: SparringRequest[] }>('/sparring/requests?box=out').then((d) => setOutbox(d.requests));
+    api.get<{ matches: SparringMatch[] }>('/sparring/matches').then((d) => setMatches(d.matches));
+  }
+
+  async function act(id: number, action: 'accept' | 'decline' | 'cancel') {
+    try {
+      await api.post(`/sparring/requests/${id}/${action}`);
+      toast(action === 'accept' ? 'Match created 🥊' : action === 'decline' ? 'Request declined' : 'Request cancelled');
+      reloadRequests();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Failed');
+    }
+  }
+
+  const pendingIn = inbox.filter((r) => r.status === 'pending');
+  const pendingOut = outbox.filter((r) => r.status === 'pending');
+  const list = outboxShown ? outbox : inbox;
+
+  return (
+    <div className="page">
+      <div className="app-bar" style={{ position: 'static', margin: '0 -16px', padding: '12px 16px' }}>
+        <div className="brand">MATCH<em>MAKING</em></div>
+        <span className="badge accent">{pendingIn.length} new</span>
+      </div>
+
+      <div className="chip-row">
+        <button className={`chip${tab === 'candidates' ? ' on' : ''}`} onClick={() => setTab('candidates')}>Partners</button>
+        <button className={`chip${tab === 'requests' ? ' on' : ''}`} onClick={() => setTab('requests')}>
+          Requests {pendingIn.length + pendingOut.length > 0 && `(${pendingIn.length + pendingOut.length})`}
+        </button>
+        <button className={`chip${tab === 'matches' ? ' on' : ''}`} onClick={() => setTab('matches')}>Matches</button>
+      </div>
+
+      {tab === 'candidates' && (
+        <>
+          <h2 className="section-title">Best sparring partners for you</h2>
+          {candidates == null ? (
+            <Loading />
+          ) : candidates.length === 0 ? (
+            <Empty icon="🎯">
+              No candidates yet.
+              <br />
+              Set your fighter profile to unlock matching.
+            </Empty>
+          ) : (
+            candidates.map(({ fighter, score }) => (
+              <div key={fighter.id}>
+                <FighterCard
+                  fighter={fighter}
+                  score={score}
+                  onClick={() => navigate(`/fighter/${fighter.id}`)}
+                  footer={
+                    score.flags.length > 0 && (
+                      <div className="faint">
+                        ⚠ {score.flags.map((fl) => FLAG_LABEL[fl] ?? fl).join(' · ')}
+                      </div>
+                    )
+                  }
+                />
+              </div>
+            ))
+          )}
+          <p className="faint mt8">
+            Scores weigh discipline (35%), skill parity (25%), weight safety (20%), distance (12%) and schedule overlap (8%).
+          </p>
+        </>
+      )}
+
+      {tab === 'requests' && (
+        <>
+          <div className="row-between mt8" style={{ margin: '8px 0 12px' }}>
+            <h2 className="section-title" style={{ margin: 0 }}>Sparring requests</h2>
+            <button className="chip" onClick={() => setOutboxShown(!outboxShown)}>
+              {outboxShown ? 'Show inbox' : 'Show sent'}
+            </button>
+          </div>
+          {list.length === 0 ? (
+            <Empty icon="📭">No requests {outboxShown ? 'sent' : 'yet'}.</Empty>
+          ) : (
+            list.map((r) => (
+              <div key={r.id} className="card">
+                <div className="card-header">
+                  <div className="avatar">{(outboxShown ? r.addressee : r.requester).nickname.slice(0, 2)}</div>
+                  <div style={{ flex: 1 }}>
+                    <div className="card-title">{outboxShown ? r.addressee.nickname : r.requester.nickname}</div>
+                    <div className="card-sub">
+                      {r.ruleset} · {r.venueType} · gear: {r.gearRequired.join(', ') || 'any'}
+                    </div>
+                  </div>
+                  <span className={`badge ${r.status === 'accepted' ? 'ok' : r.status === 'pending' ? 'warn' : ''}`}>
+                    {r.status}
+                  </span>
+                </div>
+                {r.message && <p className="faint mt8" style={{ margin: '8px 0' }}>“{r.message}”</p>}
+                {r.status === 'pending' && r.viewerRole === 'addressee' && (
+                  <div className="row-between mt8">
+                    <button className="btn ok sm" onClick={() => act(r.id, 'accept')}>Accept</button>
+                    <button className="btn danger sm" onClick={() => act(r.id, 'decline')}>Decline</button>
+                  </div>
+                )}
+                {r.status === 'pending' && r.viewerRole === 'requester' && (
+                  <button className="btn ghost sm mt8" onClick={() => act(r.id, 'cancel')}>Cancel request</button>
+                )}
+              </div>
+            ))
+          )}
+        </>
+      )}
+
+      {tab === 'matches' && (
+        <>
+          <h2 className="section-title">Active matches</h2>
+          {matches.length === 0 ? (
+            <Empty icon="🥊">
+              No active matches yet.
+              <br />
+              Accepted sparring requests appear here.
+            </Empty>
+          ) : (
+            matches.map((m) => (
+              <FighterCard
+                key={m.id}
+                fighter={m.partner}
+                onClick={() => navigate(`/chat/${m.partner.id}`)}
+                footer={
+                  <div className="row-between">
+                    <span className="badge ok">Matched · {m.request.ruleset}</span>
+                    <button
+                      className="btn ghost sm"
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        if (!confirm('End this sparring match?')) return;
+                        await api.post(`/sparring/matches/${m.id}/end`);
+                        toast('Match ended.');
+                        reloadRequests();
+                      }}
+                    >
+                      End
+                    </button>
+                  </div>
+                }
+              />
+            ))
+          )}
+        </>
+      )}
+      <p className="faint mt16">Mutual consent required — a request only becomes a match when the other fighter accepts.</p>
+      <span hidden>{me.id}</span>
+    </div>
+  );
+}
