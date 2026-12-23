@@ -76,4 +76,49 @@ describe('admin moderation', () => {
       403,
     );
   });
+
+  it('dismiss resolves with audit fields and double-resolve is 409', async () => {
+    const h = setup();
+    const reporter = await registerUser(h.app, { email: 'rep2@example.com' });
+    const target = await registerUser(h.app, { email: 'tgt2@example.com' });
+    const admin = await registerUser(h.app, { email: 'admin2@example.com' });
+    h.db.prepare('UPDATE users SET is_admin = 1 WHERE id = ?').run(admin.user.id);
+
+    const reportRes = await request(h.app)
+      .post('/api/v1/moderation/reports')
+      .set('Authorization', `Bearer ${reporter.token}`)
+      .send({ targetKind: 'user', targetId: target.user.id, reason: 'harassment', details: 'dismiss me' });
+    expectStatus(reportRes, 201);
+
+    const adminToken = await loginUser(h.app, 'admin2@example.com');
+    const list = await request(h.app).get('/api/v1/admin/reports').set('Authorization', `Bearer ${adminToken}`);
+    expectStatus(list, 200);
+    const open = list.body.reports.find((r: { status: string }) => r.status === 'open') as { id: number };
+    expect(open).toBeDefined();
+
+    expectStatus(
+      await request(h.app)
+        .post(`/api/v1/admin/reports/${open.id}/resolve`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ action: 'dismiss' }),
+      200,
+    );
+
+    const row = h.db.prepare('SELECT status, resolved_by, resolved_at FROM reports WHERE id = ?').get(open.id) as {
+      status: string;
+      resolved_by: number;
+      resolved_at: string | null;
+    };
+    expect(row.status).toBe('resolved');
+    expect(row.resolved_by).toBe(admin.user.id);
+    expect(row.resolved_at).toBeTruthy();
+
+    expectStatus(
+      await request(h.app)
+        .post(`/api/v1/admin/reports/${open.id}/resolve`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ action: 'dismiss' }),
+      409,
+    );
+  });
 });
