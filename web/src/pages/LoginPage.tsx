@@ -114,9 +114,11 @@ export default function LoginPage({ onAuthed }: { onAuthed: () => Promise<void> 
               minLength={mode === 'register' ? 10 : 1}
             />
           </div>
-          <label className="field" style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 400 }}>
-            <input type="checkbox" required /> I confirm I am 18 or older.
-          </label>
+          {mode === 'register' && (
+            <label className="field" style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 400 }}>
+              <input type="checkbox" required /> I confirm I am 18 or older.
+            </label>
+          )}
           {error && <p className="safety-note" style={{ marginBottom: 12 }}>{error}</p>}
           <button className="btn primary block" disabled={busy}>
             {busy ? '…' : mode === 'login' ? 'Enter the ring' : 'Create account'}
