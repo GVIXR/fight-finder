@@ -82,4 +82,39 @@ describe('email verification', () => {
       .send({ addresseeId: u2.id, message: 'hi', safetyAck: true });
     expectStatus(ok, 201);
   });
+
+  it('detects refresh token reuse and revokes all sessions', async () => {
+    const h = setup();
+    const u = await registerUser(h.app, { email: 'reuse@example.com' });
+    const first = await request(h.app)
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: u.refreshToken, userId: u.user.id });
+    expectStatus(first, 200);
+    const newToken = first.body.refreshToken as string;
+
+    const reuse = await request(h.app)
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: u.refreshToken, userId: u.user.id });
+    expect(reuse.status).toBe(401);
+    expect(reuse.body.error).toBe('refresh_reuse');
+
+    const after = await request(h.app)
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: newToken, userId: u.user.id });
+    expectStatus(after, 401);
+  });
+
+  it('requires email verification to register for events', async () => {
+    const h = setup();
+    const reg = await request(h.app)
+      .post('/api/v1/auth/register')
+      .send({ email: 'eventgate@example.com', password: 'password123', nickname: 'egate', birthDate: '1995-01-01' });
+    expectStatus(reg, 201);
+    const res = await request(h.app)
+      .post('/api/v1/events/1/register')
+      .set('Authorization', `Bearer ${reg.body.accessToken}`)
+      .send({});
+    expectStatus(res, 403);
+    expect(res.body.error).toBe('verify_email');
+  });
 });

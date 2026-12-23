@@ -110,6 +110,9 @@ optionally with `message`.
 - The link opens `/login?verify=<token>` (the login page verifies and shows a message). Dev: the mailer
   logs the link; production needs an email/SMTP provider.
 - Sparring requests (`POST /api/v1/sparring/requests`) require a verified email (`403 verify_email`).
+- Event registration (`POST /api/v1/events/:id/register`) requires a verified email (`403 verify_email`).
+- Refresh token reuse: presenting a rotated/revoked refresh token returns `401 refresh_reuse` and revokes
+  all refresh tokens for that user (all sessions).
 
 - No content-removal/escalation UI beyond suspend; reports store text only.
 - Availability is stored as weekly `{day, from, to}` slots; no timezone handling in MVP (local

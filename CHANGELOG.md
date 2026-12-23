@@ -21,6 +21,8 @@ Versioning: 0.1.0 (MVP, initial public dev release).
 - **Email verification:** single-use 24 h tokens (`/auth/verify-email`, `/auth/resend-verification`),
   `/auth/me` exposes `emailVerified`, login page auto-verifies via `?verify=`, dev mailer logs links.
 - **Gating:** sparring requests require a verified email (403 `verify_email`); banner + resend in app.
+- **Security:** refresh-token reuse detection (401 `refresh_reuse` + revoke all sessions);
+  event registration also requires a verified email.
 
 ## [0.1.0] — MVP
 

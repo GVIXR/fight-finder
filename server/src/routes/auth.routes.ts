@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { HttpError } from '../lib/http.js';
 import { parse } from '../lib/http.js';
 import { hashPassword, verifyPassword } from '../auth/passwords.js';
-import { issueAccessToken, issueRefreshToken, rotateRefreshToken } from '../auth/tokens.js';
+import { createHash } from 'node:crypto';
+import { issueAccessToken, issueRefreshToken, revokeAllRefreshTokens, rotateRefreshToken } from '../auth/tokens.js';
 import { rateLimit } from '../middleware/rate-limit.js';
 import { requireAuth } from '../middleware/require-auth.js';
 import { ageFrom, getProfile, publicFighter, requireUser } from '../lib/users.js';
@@ -87,6 +88,20 @@ export function authRoutes(ctx: Ctx): Router {
         .get(body.userId) as { id: number; email: string } | undefined;
       if (!user) {
         res.status(401).json({ error: 'invalid_refresh', message: 'Invalid refresh token.' });
+        return;
+      }
+      const tokenHash = createHash('sha256').update(body.refreshToken).digest('hex');
+      const stored = ctx.db
+        .prepare('SELECT user_id, revoked, expires_at FROM refresh_tokens WHERE token_hash = ?')
+        .get(tokenHash) as { user_id: number; revoked: number; expires_at: string } | undefined;
+      if (!stored || stored.user_id !== user.id || new Date(stored.expires_at).getTime() < Date.now()) {
+        res.status(401).json({ error: 'invalid_refresh', message: 'Invalid or expired refresh token.' });
+        return;
+      }
+      if (stored.revoked === 1) {
+        // Reuse of a rotated token: assume theft, kill every session for the user.
+        revokeAllRefreshTokens(ctx.db, user.id);
+        res.status(401).json({ error: 'refresh_reuse', message: 'Refresh token reuse detected. Please log in again.' });
         return;
       }
       try {

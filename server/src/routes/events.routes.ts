@@ -106,6 +106,13 @@ export function eventsRoutes(ctx: Ctx): Router {
     '/:id/register',
     wrap(async (req, res) => {
       const me = requireUser(ctx.db, req.user!.id);
+      const verified = ctx.db
+        .prepare('SELECT email_verified_at FROM users WHERE id = ?')
+        .get(me.id) as { email_verified_at: string | null } | undefined;
+      if (!verified?.email_verified_at) {
+        res.status(403).json({ error: 'verify_email', message: 'Verify your email to register for events.' });
+        return;
+      }
       assertAdult(me, ctx.minAgeYears);
       const id = Number(req.params.id);
       const event = getEventOrNull(ctx, id);
