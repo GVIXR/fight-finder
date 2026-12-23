@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { toast } from '../App';
 
 export default function LoginPage({ onAuthed }: { onAuthed: () => Promise<void> }) {
+  const navigate = useNavigate();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -15,6 +17,23 @@ export default function LoginPage({ onAuthed }: { onAuthed: () => Promise<void> 
     e.preventDefault();
     setBusy(true);
     setError(null);
+    if (mode === 'register') {
+      if (nickname.trim().length < 3 || nickname.trim().length > 24) {
+        setError('Nickname must be 3–24 characters.');
+        setBusy(false);
+        return;
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
+        setError('Birth date must be in YYYY-MM-DD format (e.g. 1995-01-01).');
+        setBusy(false);
+        return;
+      }
+      if (password.length < 10) {
+        setError('Password must be at least 10 characters.');
+        setBusy(false);
+        return;
+      }
+    }
     try {
       if (mode === 'login') {
         await api.login({ email, password });
@@ -22,6 +41,7 @@ export default function LoginPage({ onAuthed }: { onAuthed: () => Promise<void> 
         await api.register({ email, password, nickname, birthDate });
       }
       await onAuthed();
+      navigate('/', { replace: true });
       toast(mode === 'login' ? 'Welcome back 🥊' : 'Account created — welcome to the ring!');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.');

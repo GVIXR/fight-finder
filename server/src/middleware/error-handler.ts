@@ -3,7 +3,8 @@ import { HttpError } from '../lib/http.js';
 
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof HttpError) {
-    res.status(err.status).json({ error: err.message });
+    // Include both a stable `error` value (existing clients/tests) and a human `message`.
+    res.status(err.status).json({ error: err.message, message: err.message });
     return;
   }
   // SQLite unique/constaint violations -> conflict
