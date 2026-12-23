@@ -139,7 +139,8 @@ Android tooling/signing — the PWA install path is simpler and free.
 
 ## What this deployment does NOT include
 
-- No email verification/password reset/account deletion (roadmap).
+- No email verification/password reset; no public account-deletion web link (the delete endpoint
+  exists); admin review queue UI; push/WebSockets; managed Postgres/failover; automated moderation.
 - No push notifications or WebSockets (polling).
 - No automated moderation or admin UI.
 - No managed Postgres/automated failover.
