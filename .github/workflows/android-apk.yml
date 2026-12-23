@@ -32,3 +32,8 @@ jobs:
         with:
           name: fight-finder-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Upload APK to release (tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: android/app/build/outputs/apk/debug/app-debug.apk
