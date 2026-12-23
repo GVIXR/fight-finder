@@ -5,6 +5,8 @@ import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -20,11 +22,19 @@ import android.util.Log;
 
 public class MainActivity extends Activity {
   private static final String TAG = "FightFinder";
+  private static final long LOAD_TIMEOUT_MS = 20000L;
+
   private WebView web;
   private ProgressBar progress;
   private TextView errorText;
   private View errorView;
+  private View loadingView;
   private String currentUrl;
+  private boolean loadingDone = true;
+  private final Handler mainHandler = new Handler(Looper.getMainLooper());
+  private final Runnable loadTimeout = () -> {
+    if (!loadingDone) showError("Taking too long to load. Check your connection and tap Retry.");
+  };
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -35,6 +45,7 @@ public class MainActivity extends Activity {
     progress = findViewById(R.id.progress);
     errorView = findViewById(R.id.error_view);
     errorText = findViewById(R.id.error_text);
+    loadingView = findViewById(R.id.loading_view);
     ((Button) findViewById(R.id.retry_button)).setOnClickListener(v -> retry());
 
     WebSettings settings = web.getSettings();
@@ -59,13 +70,20 @@ public class MainActivity extends Activity {
       @Override
       public void onPageStarted(WebView view, String url, Bitmap favicon) {
         currentUrl = url;
+        loadingDone = false;
+        loadingView.setVisibility(View.VISIBLE);
+        errorView.setVisibility(View.GONE);
         progress.setVisibility(View.VISIBLE);
         progress.setProgress(0);
-        errorView.setVisibility(View.GONE);
+        mainHandler.removeCallbacks(loadTimeout);
+        mainHandler.postDelayed(loadTimeout, LOAD_TIMEOUT_MS);
       }
 
       @Override
       public void onPageFinished(WebView view, String url) {
+        loadingDone = true;
+        mainHandler.removeCallbacks(loadTimeout);
+        loadingView.setVisibility(View.GONE);
         progress.setVisibility(View.GONE);
         progress.setProgress(100);
       }
@@ -73,6 +91,9 @@ public class MainActivity extends Activity {
       @Override
       public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
         if (request.isForMainFrame()) {
+          loadingDone = true;
+          mainHandler.removeCallbacks(loadTimeout);
+          loadingView.setVisibility(View.GONE);
           progress.setVisibility(View.GONE);
           errorText.setText("Connection failed or the page is unavailable.");
           errorView.setVisibility(View.VISIBLE);
@@ -93,6 +114,8 @@ public class MainActivity extends Activity {
       return;
     }
     currentUrl = startUrl;
+    loadingView.setVisibility(View.VISIBLE);
+    mainHandler.postDelayed(loadTimeout, LOAD_TIMEOUT_MS);
     web.loadUrl(startUrl);
   }
 
@@ -128,13 +151,21 @@ public class MainActivity extends Activity {
   }
 
   private void retry() {
+    loadingDone = false;
+    loadingView.setVisibility(View.VISIBLE);
     errorView.setVisibility(View.GONE);
+    progress.setVisibility(View.VISIBLE);
+    mainHandler.removeCallbacks(loadTimeout);
+    mainHandler.postDelayed(loadTimeout, LOAD_TIMEOUT_MS);
     if (currentUrl != null) web.loadUrl(currentUrl);
     else web.loadUrl(BuildConfig.PWA_URL);
   }
 
   private void showError(String message) {
+    loadingDone = true;
+    mainHandler.removeCallbacks(loadTimeout);
     progress.setVisibility(View.GONE);
+    if (loadingView != null) loadingView.setVisibility(View.GONE);
     errorText.setText(message);
     errorView.setVisibility(View.VISIBLE);
   }
