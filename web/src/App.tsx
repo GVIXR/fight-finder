@@ -44,6 +44,7 @@ export function useToast(): string | null {
 export default function App() {
   const [me, setMe] = useState<Fighter | null>(null);
   const [checked, setChecked] = useState(false);
+  const [resendMsg, setResendMsg] = useState<string | null>(null);
   const location = useLocation();
   const toastMsg = useToast();
 
@@ -90,17 +91,19 @@ export default function App() {
             <button
               className="btn sm"
               onClick={async () => {
+                setResendMsg('Sending...');
                 try {
                   await api.post('/auth/resend-verification');
-                  toast('Verification link sent (dev: check server log).');
+                  setResendMsg('Link sent (dev: check server log).');
                 } catch {
-                  toast('Failed to resend.');
+                  setResendMsg('Failed to resend.');
                 }
               }}
             >
               Resend
             </button>
           </div>
+          {resendMsg && <div className="muted small">{resendMsg}</div>}
         </div>
       )}
       <Routes>
