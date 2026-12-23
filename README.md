@@ -176,14 +176,16 @@ Web: no required env vars (relative `/api/v1` base URL; dev proxy in `vite.confi
 6. **Events** for organized activity: browse, register (waitlist when full), cancel.
 7. Use **block/report** anytime; blocks are immediate and effective across discovery, requests,
    chat and matches.
+8. **Delete your account** anytime (API: `DELETE /api/v1/auth/account` with password
+   re-confirmation). Tokens are revoked, your email is freed, and communities you own are handed
+   to the oldest member (or removed if you're the only member).
 
 ## Roadmap
 
 - **Now (0.1.x):** this MVP (auth, discovery with distance bands, matching engine, consent-based
   sparring, chat, crews/forum, events + registrations, moderation/blocks/reports, notifications, PWA).
 - **Next:** map view for clubs/events (list view stays primary), women-only visibility,
-  post-session private feedback, reconfirmation reminders, push notifications, account deletion
-  flow, admin review queue for reports, participation stats/reliability.
+  post-session private feedback, reconfirmation reminders, push notifications, admin review queue for reports, participation stats/reliability.
 - **Later:** competition opponent-interest listings (with "not sanctioned" notice), club
   verification/announcement tools, external registration links, calendar export, native WebView
   packaging only if a PWA is insufficient.

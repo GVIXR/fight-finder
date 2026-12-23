@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { HttpError } from '../lib/http.js';
 import { parse } from '../lib/http.js';
 import { hashPassword, verifyPassword } from '../auth/passwords.js';
 import { issueAccessToken, issueRefreshToken, rotateRefreshToken } from '../auth/tokens.js';
@@ -7,7 +8,7 @@ import { requireAuth } from '../middleware/require-auth.js';
 import { ageFrom, getProfile, publicFighter, requireUser } from '../lib/users.js';
 import { parseJson } from '../db/client.js';
 import { wrap, type Ctx } from './context.js';
-import { loginSchema, refreshSchema, registerSchema } from './schemas.js';
+import { deleteAccountSchema, loginSchema, refreshSchema, registerSchema } from './schemas.js';
 
 export function authRoutes(ctx: Ctx): Router {
   const r = Router();
@@ -119,6 +120,39 @@ export function authRoutes(ctx: Ctx): Router {
         location: { lat: user.lat, lng: user.lng },
         availability: profile ? parseJson(profile.availability, []) : [],
       });
+    }),
+  );
+
+  /**
+   * Delete the signed-in account (password re-confirmation required).
+   * Cascades tokens/requests/matches/messages/reports/memberships/posts/organized events.
+   * Owned communities are handed to the oldest member, or removed if there is none.
+   */
+  r.delete(
+    '/account',
+    requireAuth(ctx.jwtSecret),
+    wrap(async (req, res) => {
+      const me = requireUser(ctx.db, req.user!.id);
+      const body = parse(deleteAccountSchema, req.body ?? {});
+      if (!verifyPassword(body.password, me.password_hash)) {
+        throw new HttpError(401, 'Invalid password.');
+      }
+      const owned = ctx.db.prepare('SELECT id FROM communities WHERE owner_id = ?').all(me.id) as { id: number }[];
+      const heirFor = ctx.db.prepare(
+        'SELECT user_id FROM community_members WHERE community_id = ? AND user_id != ? ORDER BY rowid LIMIT 1',
+      );
+      const setOwner = ctx.db.prepare('UPDATE communities SET owner_id = ? WHERE id = ?');
+      const dropCommunity = ctx.db.prepare('DELETE FROM communities WHERE id = ?');
+      for (const c of owned) {
+        const heir = heirFor.get(c.id, me.id) as { user_id: number } | undefined;
+        if (heir && heir.user_id !== me.id) {
+          setOwner.run(heir.user_id, c.id);
+        } else {
+          dropCommunity.run(c.id); // cascades threads/posts/members
+        }
+      }
+      ctx.db.prepare('DELETE FROM users WHERE id = ?').run(me.id); // cascades everything else
+      res.json({ deleted: true });
     }),
   );
 

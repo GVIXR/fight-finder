@@ -13,6 +13,7 @@ optionally with `message`.
 | POST | `/auth/login` | `{ email, password }` → 200 `{ user, accessToken, refreshToken }`; bad credentials → 401 (no user enumeration detail). |
 | POST | `/auth/refresh` | `{ userId, refreshToken }` → 200 new token pair (old refresh revoked); invalid/expired/used → 401. |
 | GET | `/auth/me` | Requires auth → `{ user, email (owner only), age, location: {lat,lng}, availability }`. |
+| DELETE | `/auth/account` | Requires auth + `{ password }` re-confirmation → 200 `{ deleted: true }` (401 wrong password). Revokes tokens, frees email, cascades tokens/requests/matches/messages/reports/memberships/posts/organized events. Owned communities transfer to the oldest member (or are removed if there is none). |
 
 ## Fighters & discovery
 

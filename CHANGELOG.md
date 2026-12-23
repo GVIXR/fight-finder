@@ -20,6 +20,9 @@ Versioning: 0.1.0 (MVP, initial public dev release).
   safety ack), 7-day expiry, addressee-only accept/decline, requester-only cancel while pending,
   duplicate prevention (both directions), active matches, end-match (either party), messaging
   restricted to accepted partners, block ends matches and affects discovery/requests/chat.
+- **Account deletion:** `DELETE /api/v1/auth/account` with password re-confirmation — revokes
+  tokens, frees the email, cascades owned content; owned communities transfer to the oldest
+  member (or are removed if there is none).
 - **Messaging:** conversations list, history with read-marking, send (consent-gated), notifications.
 - **Crews/communities:** create/list/search/join/leave, forum threads and replies, member-only
   posting, post deletion by author or owner/moderator, join notifications.
@@ -46,7 +49,7 @@ Versioning: 0.1.0 (MVP, initial public dev release).
 
 ### Not included (documented roadmap)
 
-- Account deletion, email verification, password reset.
+- Email verification, password reset.
 - Admin review queue UI / automated moderation; push notifications; WebSockets.
 - Map view (list-first), women-only visibility, post-session feedback, reconfirmation reminders.
 - Competition opponent-interest listings; club verification/announcements; native Android build

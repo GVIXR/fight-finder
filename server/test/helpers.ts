@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
+import { resetRateLimits } from '../src/middleware/rate-limit.js';
 
 export interface TestHarness {
   app: ReturnType<typeof createApp>['app'];
@@ -10,6 +11,7 @@ export interface TestHarness {
 }
 
 export function makeHarness(): TestHarness {
+  resetRateLimits(); // per-test isolation for the in-memory limiters
   const dir = mkdtempSync(path.join(tmpdir(), 'ff-test-'));
   const dbPath = path.join(dir, 'test.db');
   const handle = createApp({
@@ -26,6 +28,7 @@ const PASSWORD = 'password123';
 
 export interface UserFixture {
   token: string;
+  refreshToken: string;
   user: { id: number; nickname: string };
 }
 
@@ -39,7 +42,7 @@ export async function registerUser(
     .post('/api/v1/auth/register')
     .send({ email, password: PASSWORD, nickname, birthDate: opts.birthDate ?? '1995-01-01' });
   expectStatus(res, 201);
-  return { token: res.body.accessToken, user: res.body.user };
+  return { token: res.body.accessToken, refreshToken: res.body.refreshToken, user: res.body.user };
 }
 
 export async function loginUser(app: TestHarness['app'], email: string, password = PASSWORD): Promise<string> {

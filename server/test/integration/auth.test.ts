@@ -80,6 +80,80 @@ describe('auth', () => {
   });
 });
 
+describe('account deletion', () => {
+  it('requires password confirmation and keeps the account on wrong password', async () => {
+    const h = makeHarness();
+    const u = await registerUser(h.app, { nickname: 'delete1' });
+    const res = await request(h.app)
+      .delete('/api/v1/auth/account')
+      .set(auth(u.token))
+      .send({ password: 'wrongpassword1' });
+    expect(res.status).toBe(401);
+    const me = await request(h.app).get('/api/v1/auth/me').set(auth(u.token));
+    expectStatus(me, 200); // still alive
+    h.close();
+  });
+
+  it('deletes account, revokes tokens, frees email, transfers owned communities', async () => {
+    const h = makeHarness();
+    const owner = await registerUser(h.app, { nickname: 'owner1' });
+    const member = await registerUser(h.app, { nickname: 'member1' });
+    const c = await request(h.app).post('/api/v1/communities').set(auth(owner.token)).send({ name: 'Delete Crew', city: 'Jakarta' });
+    expectStatus(c, 201);
+    const slug = c.body.community.slug;
+    const join = await request(h.app).post(`/api/v1/communities/${slug}/join`).set(auth(member.token));
+    expectStatus(join, 200);
+
+    const del = await request(h.app).delete('/api/v1/auth/account').set(auth(owner.token)).send({ password: 'password123' });
+    expectStatus(del, 200);
+    expect(del.body.deleted).toBe(true);
+
+    // access token revoked (401/404: JWT valid but the user row is gone)
+    expect([401, 404]).toContain(
+      (await request(h.app).get('/api/v1/auth/me').set(auth(owner.token))).status,
+    );
+    expect(
+      (
+        await request(h.app)
+          .post('/api/v1/auth/refresh')
+          .send({ userId: owner.user.id, refreshToken: owner.refreshToken })
+      ).status,
+    ).toBe(401);
+    expect(
+      (
+        await request(h.app)
+          .post('/api/v1/auth/login')
+          .send({ email: 'owner1@example.com', password: 'password123' })
+      ).status,
+    ).toBe(401);
+    const re = await request(h.app)
+      .post('/api/v1/auth/register')
+      .send({ email: 'owner1@example.com', password: 'password123', nickname: 'owner1b', birthDate: '1995-01-01' });
+    expectStatus(re, 201);
+    // profile gone
+    expect((await request(h.app).get(`/api/v1/fighters/${owner.user.id}`).set(auth(member.token))).status).toBe(404);
+    // community handed to the oldest member
+    const detail = await request(h.app).get(`/api/v1/communities/${slug}`).set(auth(member.token));
+    expectStatus(detail, 200);
+    expect(detail.body.community.owner.nickname).toBe('member1');
+    expect(detail.body.community.yourRole).toBe('member');
+    h.close();
+  });
+
+  it('removes a community when the owner is its only member', async () => {
+    const h = makeHarness();
+    const solo = await registerUser(h.app, { nickname: 'solo1' });
+    const other = await registerUser(h.app, { nickname: 'other1' });
+    const c = await request(h.app).post('/api/v1/communities').set(auth(solo.token)).send({ name: 'Solo Crew', city: 'Bandung' });
+    expectStatus(c, 201);
+    const slug = c.body.community.slug;
+    const del = await request(h.app).delete('/api/v1/auth/account').set(auth(solo.token)).send({ password: 'password123' });
+    expectStatus(del, 200);
+    expect((await request(h.app).get(`/api/v1/communities/${slug}`).set(auth(other.token))).status).toBe(404);
+    h.close();
+  });
+});
+
 describe('profile validation & discovery privacy', () => {
   it('rejects invalid profile data and accepts valid', async () => {
     const h2 = makeHarness();
