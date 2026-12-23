@@ -66,6 +66,27 @@ prompts). Without valid asset links, the TWA falls back to a browser tab (still 
 
 ## Evaluation result
 
-PWA/WebView evaluation: the MVP runs correctly on Android Chrome (installable PWA) with the API
-reachable over HTTPS; no native build was produced because the PWA meets MVP needs. If a client
-requires a distributed APK/AAB, use the TWA steps above (hosted HTTPS + asset links).
+PWA/WebView evaluation: the MVP runs on Android Chrome as an installable PWA with the API reachable
+over HTTPS; no native build was produced because the PWA meets MVP needs. For a distributed
+APK/AAB, use the TWA steps above (hosted HTTPS + asset links).
+
+## Install on Android (free, PWA)
+
+Prerequisites: a public **HTTPS** URL (free host, see Deployment) and the app loaded once in Chrome.
+
+1. Open the URL in **Chrome** on Android (not in an in-app browser).
+2. Menu (⋮) → **Install app** / **Add to Home screen** → confirm.
+3. Launch from the home screen (opens standalone, dark theme).
+4. Sign up/log in, complete your fighter profile, then discover/match.
+
+Troubleshooting / notes:
+
+- No "Install" entry: ensure HTTPS, the manifest + PNG icons (192/512/maskable) load, and you're
+  not already installed; try Chrome (not Firefox/in-app browsers).
+- After deploying a new build, reload once (service worker is network-first for pages; bump the
+  `CACHE` version in `sw.js` when changing shell assets so old caches are replaced).
+- Offline: the app shell still opens (login screen if you have no session/API access). Private data
+  (messages, requests, profiles) requires network by design — it is not cached offline.
+- iOS/Safari: Share → **Add to Home Screen** (apple-touch-icon/meta tags are included).
+- This is a PWA, not an APK from a store. A sideloaded APK/TWA (Bubblewrap) is possible with a
+  public HTTPS URL + Android tooling/signing; Google Play registration is paid.
