@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import request from 'supertest';
-import { makeHarness, registerUser, loginUser, expectStatus, type TestHarness } from '../helpers.js';
+import { makeHarness, registerUser, loginUser, expectStatus, baseProfile, type TestHarness } from '../helpers.js';
 
 describe('admin moderation', () => {
   const harnesses: TestHarness[] = [];
@@ -47,7 +47,10 @@ describe('admin moderation', () => {
       200,
     );
     expectStatus(
-      await request(h.app).get('/api/v1/fighters/me/profile').set('Authorization', `Bearer ${target.token}`),
+      await request(h.app)
+        .put('/api/v1/fighters/me/profile')
+        .set('Authorization', `Bearer ${target.token}`)
+        .send(baseProfile),
       403,
     );
 
