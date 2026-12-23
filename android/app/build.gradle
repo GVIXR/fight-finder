@@ -1,21 +1,53 @@
 plugins { id 'com.android.application' }
 
+def pwaUrl = project.findProperty('pwaUrl')
+if (pwaUrl == null || pwaUrl.trim().isEmpty()) {
+  throw new GradleException("pwaUrl is required. Pass -PpwaUrl=https://your-host.example (or http://10.0.2.2:8080 for a debug/emulator build).")
+}
+
+def keystorePath = System.getenv('KEYSTORE_PATH') ?: project.findProperty('releaseStoreFile')
+def keystorePassword = System.getenv('KEYSTORE_PASSWORD') ?: project.findProperty('releaseStorePassword')
+def keyAlias = System.getenv('KEY_ALIAS') ?: project.findProperty('releaseKeyAlias')
+def keyPassword = System.getenv('KEY_PASSWORD') ?: project.findProperty('releaseKeyPassword')
+
 android {
-  namespace 'com.example.fightfinder'
+  namespace 'com.gvixr.fightfinder'
   compileSdk 34
 
   defaultConfig {
-    applicationId 'com.example.fightfinder'
+    applicationId 'com.gvixr.fightfinder'
     minSdk 24
     targetSdk 34
     versionCode 1
-    versionName '1.0'
-    buildConfigField "String", "PWA_URL", "\"${project.findProperty('pwaUrl') ?: 'https://example.com'}\""
+    versionName '1.0.0'
+    buildConfigField "String", "PWA_URL", "\"${pwaUrl}\""
+  }
+
+  signingConfigs {
+    release {
+      if (keystorePath != null) {
+        storeFile file(keystorePath)
+        storePassword keystorePassword
+        keyAlias keyAlias
+        keyPassword keyPassword
+      }
+    }
   }
 
   buildTypes {
-    debug { }
-    release { minifyEnabled false }
+    debug {
+    }
+    release {
+      minifyEnabled false
+      if (keystorePath != null) {
+        signingConfig signingConfigs.release
+      } else {
+        logger.warn("Release build is UNSIGNED: set KEYSTORE_PATH/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD for a signed release.")
+      }
+      if (project.hasProperty('releaseBuild') && !pwaUrl.startsWith("https://")) {
+        throw new GradleException("Release PWA_URL must be https:// (got: ${pwaUrl})")
+      }
+    }
   }
 
   compileOptions {
