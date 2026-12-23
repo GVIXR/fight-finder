@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "seed": "tsx src/db/seed.ts",
+    "make-admin": "tsx src/bin/make-admin.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {

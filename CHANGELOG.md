@@ -16,6 +16,8 @@ Versioning: 0.1.0 (MVP, initial public dev release).
 - **Hardening:** security headers (CSP, nosniff, frame-deny, referrer/policies, HSTS in production),
   explicit 18+ checkbox at registration, demo seeding refused in production unless `SEED_DEMO=1`.
 - **Tests:** 4 integration tests for the reset flow (valid/single-use/expired/invalid/weak/generic).
+- **Admin moderation:** admin-only report queue (list/resolve/dismiss/suspend 7d), `make-admin` CLI,
+  suspension blocks data routes (403), admin link in Profile.
 
 ## [0.1.0] — MVP
 

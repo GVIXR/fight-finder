@@ -94,9 +94,17 @@ optionally with `message`.
   expired/weak. Tokens: SHA-256 at rest, 1 h TTL, single-use; resetting revokes the user's
   refresh tokens (access tokens remain valid until their short TTL).
 
+## Admin moderation
+
+- `GET /api/v1/admin/reports` — list recent reports (reporter/target nicknames included). Admin only.
+- `POST /api/v1/admin/reports/:id/resolve` `{ action: 'dismiss' | 'suspend', days? }` — dismiss, or
+  suspend a user target for `days` (default 7) and resolve the report. Admin only.
+- Admin flag: set via `npm run make-admin -- <email>` (CLI) after the account exists.
+- Suspended users get `403` on data routes (login still works).
+
 ## Known limitations (API)
 
-- No admin review queue UI (reports are stored; moderation is operational/manual).
+- No content-removal/escalation UI beyond suspend; reports store text only.
 - Availability is stored as weekly `{day, from, to}` slots; no timezone handling in MVP (local
   time per user, documented limitation).
 - No image uploads (avatar = initials). No map tiles (list-first UX).

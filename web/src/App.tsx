@@ -12,6 +12,7 @@ import EventPage from './pages/EventPage';
 import MessagesPage from './pages/MessagesPage';
 import ChatPage from './pages/ChatPage';
 import ProfilePage from './pages/ProfilePage';
+import AdminPage from './pages/AdminPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import TermsPage from './pages/TermsPage';
@@ -100,6 +101,7 @@ export default function App() {
             <Route path="/messages" element={<MessagesPage />} />
             <Route path="/chat/:partnerId" element={<ChatPage me={me} />} />
             <Route path="/profile" element={<ProfilePage me={me} onChanged={refresh} />} />
+            <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </>
         )}

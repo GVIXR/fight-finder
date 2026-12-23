@@ -164,6 +164,12 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
         </div>
       </div>
 
+      {me.isAdmin && (
+        <button className="btn ghost block" onClick={() => navigate('/admin')} style={{ marginTop: 12 }}>
+          Moderation queue
+        </button>
+      )}
+
       <form className="card stack" onSubmit={(e) => { e.preventDefault(); void deleteAccount(); }} style={{ marginTop: 12, borderColor: 'rgba(255,90,90,0.5)' }}>
         <h2 className="section-title" style={{ margin: 0 }}>Delete account</h2>
         <p className="faint">

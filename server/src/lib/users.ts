@@ -51,6 +51,12 @@ export function getUser(db: DatabaseSync, id: number): UserRow | undefined {
 export function requireUser(db: DatabaseSync, id: number): UserRow {
   const user = getUser(db, id);
   if (!user) throw new HttpError(404, 'User not found.');
+  const susp = db.prepare('SELECT suspended_until FROM users WHERE id = ?').get(id) as
+    | { suspended_until: string | null }
+    | undefined;
+  if (susp?.suspended_until && Date.parse(susp.suspended_until) > Date.now()) {
+    throw new HttpError(403, 'Account suspended.');
+  }
   return user;
 }
 

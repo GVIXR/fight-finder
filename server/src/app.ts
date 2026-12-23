@@ -7,6 +7,7 @@ import { rateLimit } from './middleware/rate-limit.js';
 import { requireAuth } from './middleware/require-auth.js';
 import { authRoutes } from './routes/auth.routes.js';
 import { passwordResetRoutes } from './routes/password-reset.routes.js';
+import { adminRoutes } from './routes/admin.routes.js';
 import { communitiesRoutes } from './routes/communities.routes.js';
 import { eventsRoutes } from './routes/events.routes.js';
 import { fightersRoutes } from './routes/fighters.routes.js';
@@ -69,6 +70,7 @@ export function createApp(opts: {
   const auth = requireAuth(ctx.jwtSecret);
   app.use('/api/v1/auth', authRoutes(ctx));
   app.use('/api/v1/auth', passwordResetRoutes(ctx));
+  app.use('/api/v1/admin', requireAuth(ctx.jwtSecret), adminRoutes(ctx));
   // All data routes require auth: privacy-first MVP (no public scraping of fighters).
   app.use('/api/v1/fighters', auth, fightersRoutes(ctx));
   app.use('/api/v1/matching', auth, matchingRoutes(ctx));

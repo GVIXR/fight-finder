@@ -201,4 +201,14 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX idx_password_reset_user ON password_reset_tokens(user_id);
   `,
+  // v3 — admin role + user suspension
+  `
+  ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE users ADD COLUMN suspended_until TEXT;
+  `,
+  // v4 — report resolution audit columns
+  `
+  ALTER TABLE reports ADD COLUMN resolved_by INTEGER;
+  ALTER TABLE reports ADD COLUMN resolved_at TEXT;
+  `,
 ];
