@@ -31,7 +31,7 @@ export function FighterCard({
   footer?: ReactNode;
 }) {
   const f = fighter.fighter;
-  const dist = fmtDistance(fighter.distanceKm ?? score?.distanceKm);
+  const dist = fmtDistance(fighter.distanceBand);
   return (
     <div className={`card${onClick ? ' clickable' : ''}`} onClick={onClick}>
       <div className="card-header">

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import type { Fighter } from '../api';
 import { Empty, Loading } from '../components';
@@ -40,9 +40,9 @@ interface Post {
   author: string;
 }
 
-export default function CommunityPage({ me }: { me: Fighter }) {
+export default function CommunityPage() {
+  const { slug } = useParams();
   const navigate = useNavigate();
-  const slug = window.location.pathname.split('/').pop() ?? '';
   const [community, setCommunity] = useState<Community | null>(null);
   const [threads, setThreads] = useState<Thread[] | null>(null);
   const [active, setActive] = useState<number | null>(null);
@@ -51,11 +51,14 @@ export default function CommunityPage({ me }: { me: Fighter }) {
   const [body, setBody] = useState('');
 
   const reloadThreads = useCallback(() => {
-    api.get<{ threads: Thread[] }>(`/communities/${slug}/threads`).then((d) => setThreads(d.threads ?? []));
+    api
+      .get<{ threads: Thread[] }>(`/communities/${slug}/threads`)
+      .then((d) => setThreads(d.threads ?? []))
+      .catch(() => setThreads([]));
   }, [slug]);
 
   useEffect(() => {
-    api.get<{ community: Community }>(`/communities/${slug}`).then((d) => setCommunity(d.community));
+    api.get<{ community: Community }>(`/communities/${slug}`).then((d) => setCommunity(d.community)).catch(() => setCommunity(null));
     reloadThreads();
   }, [slug, reloadThreads]);
 
@@ -64,18 +67,18 @@ export default function CommunityPage({ me }: { me: Fighter }) {
       setPosts(null);
       return;
     }
-    api.get<{ thread: { id: number; title: string; body: string }; posts: Post[] }>(
-      `/communities/threads/${active}/posts`,
-    )
+    api
+      .get<{ thread: { id: number; title: string; body: string }; posts: Post[] }>(`/communities/threads/${active}/posts`)
       .then((d) => setPosts(d.posts))
       .catch(() => setPosts([]));
   }, [active]);
 
   async function joinLeave() {
-    const action = community?.yourRole ? 'leave' : 'join';
+    if (!community) return;
+    const action = community.yourRole ? 'leave' : 'join';
     try {
       await api.post(`/communities/${slug}/${action}`);
-      toast(action === 'join' ? 'Anda gabung crew' : 'Anda keluar dari crew');
+      toast(action === 'join' ? 'You joined the community' : 'You left the community');
       api.get<{ community: Community }>(`/communities/${slug}`).then((d) => setCommunity(d.community));
       reloadThreads();
     } catch (err) {
@@ -85,10 +88,9 @@ export default function CommunityPage({ me }: { me: Fighter }) {
 
   async function createThread(e: FormEvent) {
     e.preventDefault();
-    if (!title.trim()) return;
     try {
       await api.post(`/communities/${slug}/threads`, { title: title.trim(), body: body.trim() });
-      toast('Thread dibuat');
+      toast('Thread created');
       setTitle('');
       setBody('');
       reloadThreads();
@@ -99,10 +101,10 @@ export default function CommunityPage({ me }: { me: Fighter }) {
 
   async function reply(e: FormEvent) {
     e.preventDefault();
-    if (!body.trim()) return;
+    if (active == null) return;
     try {
       await api.post(`/communities/threads/${active}/posts`, { body: body.trim() });
-      toast('Jawaban terkirim');
+      toast('Reply sent');
       setBody('');
       const d = await api.get<{ posts: Post[] }>(`/communities/threads/${active}/posts`);
       setPosts(d.posts);
@@ -112,9 +114,29 @@ export default function CommunityPage({ me }: { me: Fighter }) {
     }
   }
 
-  if (community == null) return <Loading />;
+  async function deletePost(postId: number) {
+    if (active == null) return;
+    try {
+      await api.delete(`/communities/posts/${postId}`);
+      onUpdatedPosts();
+      reloadThreads();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Failed');
+    }
+  }
+
+  function onUpdatedPosts() {
+    if (active == null) return;
+    api
+      .get<{ posts: Post[] }>(`/communities/threads/${active}/posts`)
+      .then((d) => setPosts(d.posts))
+      .catch(() => setPosts([]));
+  }
+
+  if (community == null) return <div className="page"><Loading /></div>;
 
   const isMember = community.yourRole != null;
+  const canModerate = community.yourRole === 'owner' || community.yourRole === 'moderator';
 
   return (
     <div className="page">
@@ -137,64 +159,69 @@ export default function CommunityPage({ me }: { me: Fighter }) {
         </div>
         {community.description && <p className="mt8">{community.description}</p>}
         <div className="faint mt8">
-          Owner: {community.owner ? community.owner.nickname : '—'} · dibuat {fmtDate(community.createdAt)}
+          Owner: {community.owner ? community.owner.nickname : '—'} · created {fmtDate(community.createdAt)}
         </div>
         {community.yourRole && <div className="faint">Your role: {community.yourRole}</div>}
       </div>
 
       <div className="chip-row">
-        <button className={`chip${active == null ? ' on' : ''}`} onClick={() => setActive(null)}>Threads</button>
-        {community.yourRole === 'owner' || community.yourRole === 'moderator' ? (
-          <button className="chip">Moderation</button>
-        ) : null}
+        <button className={`chip${active == null ? ' on' : ''}`} onClick={() => setActive(null)}>
+          Threads
+        </button>
+        <button className="chip" onClick={() => { setActive(null); setTitle(''); }}>
+          New thread
+        </button>
       </div>
 
-      {active == null ? (
-        <>
-          <form className="card stack" onSubmit={createThread} style={{ marginTop: 12 }}>
-            <h2 className="section-title" style={{ margin: 0 }}>Mulai thread baru</h2>
-            <div className="field">
-              <label htmlFor="t-title">Judul *</label>
-              <input id="t-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} required />
-            </div>
-            <div className="field">
-              <label htmlFor="t-body">Isi</label>
-              <textarea id="t-body" className="input" rows={3} value={body} onChange={(e) => setBody(e.target.value)} required />
-            </div>
-            <button className="btn primary sm" type="submit">Post thread</button>
-          </form>
+      {active == null && !title && (
+        <form className="card stack" onSubmit={createThread}>
+          <h2 className="section-title" style={{ margin: 0 }}>Start a new thread</h2>
+          <div className="field">
+            <label htmlFor="t-title">Title *</label>
+            <input id="t-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label htmlFor="t-body">Body</label>
+            <textarea id="t-body" className="input" rows={3} value={body} onChange={(e) => setBody(e.target.value)} />
+          </div>
+          <button className="btn primary sm" type="submit" disabled={!isMember}>
+            Post thread
+          </button>
+          {!isMember && <p className="faint">Join the community to post.</p>}
+        </form>
+      )}
 
-          {threads == null ? (
-            <Loading />
-          ) : threads.length === 0 ? (
-            <Empty icon="💬">Belum ada thread.</Empty>
-          ) : (
-            threads.map((t) => (
-              <button
-                key={t.id}
-                className="card clickable"
-                style={{ display: 'block', width: '100%', textAlign: 'left', marginTop: 10 }}
-                onClick={() => setActive(t.id)}
-              >
-                <div className="card-header">
-                  <div style={{ flex: 1 }}>
-                    <div className="card-title">{t.title}</div>
-                    <div className="card-sub">
-                      {t.author} · {fmtDateTime(t.created_at)} · {t.postCount} balasan
-                    </div>
+      {active == null ? (
+        threads == null ? (
+          <Loading />
+        ) : threads.length === 0 ? (
+          <Empty icon="💬">No threads yet.</Empty>
+        ) : (
+          threads.map((t) => (
+            <button
+              key={t.id}
+              className="card clickable"
+              style={{ display: 'block', width: '100%', textAlign: 'left', marginTop: 10 }}
+              onClick={() => setActive(t.id)}
+            >
+              <div className="card-header">
+                <div style={{ flex: 1 }}>
+                  <div className="card-title">{t.title}</div>
+                  <div className="card-sub">
+                    {t.author} · {fmtDateTime(t.created_at)} · {t.postCount} replies
                   </div>
                 </div>
-              </button>
-            ))
-          )}
-        </>
+              </div>
+            </button>
+          ))
+        )
       ) : (
         <>
-          <button className="btn ghost sm" onClick={() => setActive(null)}>← Semua thread</button>
+          <button className="btn ghost sm" onClick={() => setActive(null)}>← All threads</button>
           {posts == null ? (
             <Loading />
           ) : (
-            <div className="stack" style={{ marginTop: 10 }}>
+            <div className="stack mt16">
               {posts.map((p) => (
                 <div key={p.id} className="card">
                   <div className="card-header">
@@ -203,6 +230,9 @@ export default function CommunityPage({ me }: { me: Fighter }) {
                       <div className="card-title">{p.author}</div>
                       <div className="faint">{fmtDateTime(p.created_at)}</div>
                     </div>
+                    {canModerate && (
+                      <button className="btn danger sm" onClick={() => deletePost(p.id)}>Remove</button>
+                    )}
                   </div>
                   <p className="mt8">{p.body}</p>
                 </div>
@@ -210,19 +240,21 @@ export default function CommunityPage({ me }: { me: Fighter }) {
             </div>
           )}
           {isMember ? (
-            <form className="card stack" onSubmit={reply} style={{ marginTop: 12 }}>
+            <form className="card stack" onSubmit={reply}>
               <div className="field">
-                <label htmlFor="r-body">Balasan</label>
+                <label htmlFor="r-body">Reply</label>
                 <textarea id="r-body" className="input" rows={3} value={body} onChange={(e) => setBody(e.target.value)} required />
               </div>
-              <button className="btn primary sm" type="submit">Kirim balasan</button>
+              <button className="btn primary sm" type="submit">Send reply</button>
             </form>
           ) : (
             <p className="faint mt8">Join the community to reply.</p>
           )}
         </>
       )}
-      <Link to="/communities" style={{ display: 'inline-block', marginTop: 16 }} className="faint">← Kembali ke crew</Link>
+      <Link to="/communities" style={{ display: 'inline-block', marginTop: 16 }} className="faint">
+        ← All communities
+      </Link>
     </div>
   );
 }

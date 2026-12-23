@@ -117,10 +117,13 @@ export function communitiesRoutes(ctx: Ctx): Router {
       ctx.db
         .prepare(`INSERT OR IGNORE INTO community_members (community_id, user_id, role) VALUES (?, ?, 'member')`)
         .run(row.id, me.id);
+      const membership = ctx.db
+        .prepare('SELECT role FROM community_members WHERE community_id = ? AND user_id = ?')
+        .get(row.id, me.id) as { role: string } | undefined;
       if (row.owner_id != null && row.owner_id !== me.id) {
         notify(ctx.db, row.owner_id, 'member_joined', { communityId: row.id, who: me.nickname });
       }
-      res.json({ community: getCommunity(ctx, row.id) });
+      res.json({ community: { ...getCommunity(ctx, row.id), yourRole: membership?.role ?? null } });
     }),
   );
 

@@ -15,7 +15,10 @@ interface EventItem {
   ruleset: string;
   venueName: string;
   city: string;
+  region: string;
+  country: string;
   startsAt: string;
+  endsAt: string | null;
   capacity: number;
   registrationStatus: string;
   organizer: { id: number; nickname: string };
@@ -23,18 +26,20 @@ interface EventItem {
   safetyRequirements: string[];
 }
 
-const DISCIPLINES = ['boxing', 'muay thai', 'bjj', 'mma', 'wrestling', 'kickboxing', 'krav maga'];
+const DISCIPLINES = ['Boxing', 'Muay Thai', 'BJJ', 'MMA', 'Wrestling', 'Kickboxing', 'Krav Maga'];
+const FORMATS = ['tournament', 'smoker', 'open-mat', 'seminar', 'exhibition'];
 
 export default function EventsPage() {
   const [city, setCity] = useState('');
   const [discipline, setDiscipline] = useState('');
   const [list, setList] = useState<EventItem[] | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({
     title: '',
     description: '',
-    discipline: 'boxing',
+    discipline: 'Boxing',
     format: 'open-mat',
-    ruleset: 'light-contact',
+    ruleset: '',
     venueName: '',
     city: '',
     startsAt: '',
@@ -43,15 +48,16 @@ export default function EventsPage() {
   });
 
   const load = () => {
+    const params = new URLSearchParams();
+    if (city) params.set('city', city);
+    if (discipline) params.set('discipline', discipline);
     api
-      .get<{ events: EventItem[] }>(`/events?city=${encodeURIComponent(city)}&discipline=${encodeURIComponent(discipline)}`)
+      .get<{ events: EventItem[] }>(`/events?${params.toString()}`)
       .then((d) => setList(d.events ?? []))
       .catch(() => setList([]));
   };
 
-  useEffect(() => {
-    load();
-  }, [city, discipline]);
+  useEffect(load, [city, discipline]);
 
   async function create(e: FormEvent) {
     e.preventDefault();
@@ -67,13 +73,14 @@ export default function EventsPage() {
         city: form.city.trim(),
         region: '',
         country: '',
-        startsAt: form.startsAt,
+        startsAt: new Date(form.startsAt).toISOString(),
         endsAt: null,
         capacity: Number(form.capacity) || 10,
         safetyRequirements: form.safety.split(',').map((s) => s.trim()).filter(Boolean),
       });
-      toast('Event dibuat 🏆');
+      toast('Event created 🏆');
       setForm({ ...form, title: '', description: '', venueName: '', city: '', safety: '' });
+      setShowCreate(false);
       load();
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Failed to create event');
@@ -84,66 +91,108 @@ export default function EventsPage() {
     <div className="page">
       <div className="app-bar" style={{ position: 'static', margin: '0 -16px', padding: '12px 16px' }}>
         <div className="brand">EVENTS<em>CIRCUIT</em></div>
+        <button className="btn primary sm" onClick={() => setShowCreate(!showCreate)}>
+          {showCreate ? 'Cancel' : '+ Create'}
+        </button>
       </div>
 
       <div className="chip-row">
-        <input className="input" placeholder="kota" value={city} onChange={(e) => setCity(e.target.value)} style={{ maxWidth: 160 }} />
-        <select className="input" value={discipline} onChange={(e) => setDiscipline(e.target.value)} style={{ maxWidth: 180 }}>
-          <option value="">Semua disiplin</option>
+        <input
+          className="input"
+          placeholder="City…"
+          value={city}
+          onChange={(e) => setCity(e.target.value)}
+          style={{ maxWidth: 160 }}
+          aria-label="Filter by city"
+        />
+        <select
+          className="input"
+          value={discipline}
+          onChange={(e) => setDiscipline(e.target.value)}
+          style={{ maxWidth: 200 }}
+          aria-label="Filter by discipline"
+        >
+          <option value="">All disciplines</option>
           {DISCIPLINES.map((d) => (
             <option key={d} value={d}>{d}</option>
           ))}
         </select>
       </div>
 
-      <div className="card" style={{ marginTop: 12 }}>
-        <h2 className="section-title" style={{ margin: 0 }}>Pasang event</h2>
-        <form onSubmit={create} className="form-grid" style={{ marginTop: 10 }}>
-          <div className="field">
-            <label htmlFor="e-title">Judul *</label>
-            <input id="e-title" className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
-          </div>
-          <div className="field">
-            <label htmlFor="e-city">Kota *</label>
-            <input id="e-city" className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} required />
-          </div>
-          <div className="field">
-            <label htmlFor="e-disc">Disiplin</label>
-            <select id="e-disc" className="input" value={form.discipline} onChange={(e) => setForm({ ...form, discipline: e.target.value })}>
-              {DISCIPLINES.map((d) => (
-                <option key={d} value={d}>{d}</option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="e-start">Mulai *</label>
-            <input id="e-start" className="input" type="datetime-local" value={form.startsAt} onChange={(e) => setForm({ ...form, startsAt: e.target.value })} required />
-          </div>
-          <div className="field">
-            <label htmlFor="e-cap">Kapasitas</label>
-            <input id="e-cap" className="input" type="number" min={1} value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value })} />
-          </div>
-          <div className="field" style={{ gridColumn: '1 / -1' }}>
-            <label htmlFor="e-venue">Venue</label>
-            <input id="e-venue" className="input" value={form.venueName} onChange={(e) => setForm({ ...form, venueName: e.target.value })} />
-          </div>
-          <div className="field" style={{ gridColumn: '1 / -1' }}>
-            <label htmlFor="e-desc">Deskripsi</label>
-            <textarea id="e-desc" className="input" rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-          </div>
-          <div className="field" style={{ gridColumn: '1 / -1' }}>
-            <label htmlFor="e-safety">Syarat keamanan (pisahkan koma)</label>
-            <input id="e-safety" className="input" placeholder="waistboard, no elbows, coach present" value={form.safety} onChange={(e) => setForm({ ...form, safety: e.target.value })} />
-          </div>
-        </form>
-        <button className="btn primary sm" onClick={create}>Pasang event</button>
-      </div>
+      {showCreate && (
+        <div className="card mt16">
+          <form onSubmit={create} className="form-grid">
+            <div className="field">
+              <label htmlFor="e-title">Title *</label>
+              <input id="e-title" className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+            </div>
+            <div className="field">
+              <label htmlFor="e-city">City *</label>
+              <input id="e-city" className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} required />
+            </div>
+            <div className="field">
+              <label htmlFor="e-disc">Discipline</label>
+              <select id="e-disc" className="input" value={form.discipline} onChange={(e) => setForm({ ...form, discipline: e.target.value })}>
+                {DISCIPLINES.map((d) => (
+                  <option key={d} value={d}>{d}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="e-format">Format</label>
+              <select id="e-format" className="input" value={form.format} onChange={(e) => setForm({ ...form, format: e.target.value })}>
+                {FORMATS.map((f) => (
+                  <option key={f}>{f}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="e-start">Starts *</label>
+              <input
+                id="e-start"
+                className="input"
+                type="datetime-local"
+                value={form.startsAt}
+                onChange={(e) => setForm({ ...form, startsAt: e.target.value })}
+                required
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="e-cap">Capacity</label>
+              <input id="e-cap" className="input" type="number" min={1} value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value })} />
+            </div>
+            <div className="field" style={{ gridColumn: '1 / -1' }}>
+              <label htmlFor="e-venue">Venue</label>
+              <input id="e-venue" className="input" value={form.venueName} onChange={(e) => setForm({ ...form, venueName: e.target.value })} />
+            </div>
+            <div className="field" style={{ gridColumn: '1 / -1' }}>
+              <label htmlFor="e-rules">Ruleset</label>
+              <input id="e-rules" className="input" value={form.ruleset} onChange={(e) => setForm({ ...form, ruleset: e.target.value })} />
+            </div>
+            <div className="field" style={{ gridColumn: '1 / -1' }}>
+              <label htmlFor="e-desc">Description</label>
+              <textarea id="e-desc" className="input" rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            </div>
+            <div className="field" style={{ gridColumn: '1 / -1' }}>
+              <label htmlFor="e-safety">Safety requirements (comma-separated)</label>
+              <input
+                id="e-safety"
+                className="input"
+                placeholder="headgear, no elbows, coach present"
+                value={form.safety}
+                onChange={(e) => setForm({ ...form, safety: e.target.value })}
+              />
+            </div>
+            <button className="btn primary">Publish event</button>
+          </form>
+        </div>
+      )}
 
-      <h2 className="section-title mt16">Event mendatang</h2>
+      <h2 className="section-title mt16">Upcoming events</h2>
       {list == null ? (
         <Loading />
       ) : list.length === 0 ? (
-        <Empty icon="🏆">Belum ada event di filter ini.</Empty>
+        <Empty icon="🏆">No events for this filter.</Empty>
       ) : (
         list.map((e) => (
           <Link key={e.id} to={`/event/${e.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
@@ -154,7 +203,7 @@ export default function EventsPage() {
                   <div className="card-sub">
                     {fmtDateTime(e.startsAt)} · {e.city || '—'}
                     <br />
-                    {e.discipline} · {e.format} · {e.ruleset} · {e.venueName || '—'}
+                    {e.discipline} · {e.format} · {e.ruleset || 'no ruleset'} · {e.venueName || '—'}
                   </div>
                 </div>
                 <span className={`badge ${e.registrationStatus === 'open' ? 'ok' : ''}`}>
@@ -166,7 +215,7 @@ export default function EventsPage() {
           </Link>
         ))
       )}
-      <p className="faint mt16">Pendaftaran 18+ hanya. Selalu baca syarat keamanan event sebelum mendaftar.</p>
+      <p className="faint mt16">Registration is 18+ only. Always read the safety requirements before you sign up.</p>
     </div>
   );
 }

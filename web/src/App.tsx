@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  Link,
-  Navigate,
-  NavLink,
-  Route,
-  Routes,
-  useLocation,
-  useNavigate,
-} from 'react-router-dom';
+import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { api, tokens, type Fighter } from './api';
 import LoginPage from './pages/LoginPage';
 import DiscoverPage from './pages/DiscoverPage';
@@ -21,17 +13,15 @@ import MessagesPage from './pages/MessagesPage';
 import ChatPage from './pages/ChatPage';
 import ProfilePage from './pages/ProfilePage';
 
-export const ToastCtx = {
-  // minimal toast via window event; pages call toast('...')
-};
+/** Global toast: dispatch a CustomEvent; pages/toast helper read it. */
 export function toast(msg: string) {
   window.dispatchEvent(new CustomEvent('ff-toast', { detail: msg }));
 }
 
-function useToast(): string | null {
+export function useToast(): string | null {
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const handler = (e: Event) => {
       setMsg((e as CustomEvent<string>).detail);
       clearTimeout(timer);
@@ -46,17 +36,9 @@ function useToast(): string | null {
   return msg;
 }
 
-export interface AuthState {
-  me: Fighter | null;
-  refresh: () => Promise<void>;
-}
-
-export const AuthCtx = { current: null as AuthState | null };
-
 export default function App() {
   const [me, setMe] = useState<Fighter | null>(null);
   const [checked, setChecked] = useState(false);
-  const navigate = useNavigate();
   const location = useLocation();
   const toastMsg = useToast();
 
@@ -76,8 +58,6 @@ export default function App() {
   useEffect(() => {
     refresh().finally(() => setChecked(true));
   }, [refresh]);
-
-  AuthCtx.current = { me, refresh };
 
   if (!checked) {
     return (
@@ -105,12 +85,11 @@ export default function App() {
             <Route path="/fighter/:id" element={<FighterPage me={me} />} />
             <Route path="/match" element={<MatchPage me={me} />} />
             <Route path="/communities" element={<CommunitiesPage />} />
-            <Route path="/community/:slug" element={<CommunityPage me={me} />} />
+            <Route path="/community/:slug" element={<CommunityPage />} />
             <Route path="/events" element={<EventsPage />} />
-            <Route path="/events/new" element={<EventCreateRedirect />} />
             <Route path="/event/:id" element={<EventPage me={me} />} />
             <Route path="/messages" element={<MessagesPage />} />
-            <Route path="/chat/:partnerId" element={<ChatPage />} />
+            <Route path="/chat/:partnerId" element={<ChatPage me={me} />} />
             <Route path="/profile" element={<ProfilePage me={me} onChanged={refresh} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </>
@@ -145,7 +124,7 @@ export default function App() {
           <NavLink to="/events">
             {({ isActive }) => (
               <>
-                <span className="tab-icon">{isActive ? '🏆' : 'tabl'}</span>
+                <span className="tab-icon">{isActive ? '🏆' : '🏁'}</span>
                 Events
               </>
             )}
@@ -162,13 +141,4 @@ export default function App() {
       )}
     </div>
   );
-
-  function EventCreateRedirect() {
-    useEffect(() => {
-      navigate('/events', { replace: true });
-    }, [navigate]);
-    return null;
-  }
 }
-
-export { Link };

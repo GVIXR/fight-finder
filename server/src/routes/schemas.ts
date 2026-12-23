@@ -107,7 +107,7 @@ export const eventSchema = z.object({
   country: z.string().trim().max(60).default(''),
   startsAt: z.string().datetime({ offset: true }),
   endsAt: z.string().datetime({ offset: true }).optional(),
-  capacity: z.number().int().min(2).max(1000).default(50),
+  capacity: z.number().int().min(1).max(1000).default(50),
   safetyRequirements: z.array(z.string().trim().min(2).max(80)).max(10).default([]),
 });
 

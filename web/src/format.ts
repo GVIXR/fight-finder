@@ -8,10 +8,8 @@ export function fmtAvailability(slots: Array<{ day: number; from: string; to: st
     .join(' · ');
 }
 
-export function fmtDistance(km?: number): string | null {
-  if (km == null) return null;
-  if (km < 1) return '<1 km';
-  return `${km} km`;
+export function fmtDistance(band?: string): string | null {
+  return band && band.length > 0 ? band : null;
 }
 
 export function fmtDate(iso: string): string {

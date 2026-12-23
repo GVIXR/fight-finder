@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { api } from '../api';
-import type { Fighter } from '../api';
-import { Empty, Loading } from '../components';
+import { api, type Fighter } from '../api';
+import { Loading } from '../components';
 import { fmtDate, fmtDateTime } from '../format';
 import { toast } from '../App';
 
-interface Event {
+interface EventItem {
   id: number;
   title: string;
   description: string;
@@ -25,26 +24,25 @@ interface Event {
   organizer: { id: number; nickname: string };
   registeredCount: number;
   yourRegistration: { status: string; weightKg: number | null } | null;
+  registrations?: { status: string; weight_kg: number | null; nickname: string }[];
 }
 
 export default function EventPage({ me }: { me: Fighter }) {
+  const { id } = useParams();
   const navigate = useNavigate();
-  const id = Number(window.location.pathname.split('/').pop() ?? 0);
-  const [event, setEvent] = useState<Event | null>(null);
+  const [event, setEvent] = useState<EventItem | null>(null);
   const [weight, setWeight] = useState('');
 
   const load = () => {
-    api.get<{ event: Event }>(`/events/${id}`).then((d) => setEvent(d.event)).catch(() => setEvent(null));
+    api.get<{ event: EventItem }>(`/events/${id}`).then((d) => setEvent(d.event)).catch(() => setEvent(null));
   };
 
-  useEffect(() => {
-    load();
-  }, [id]);
+  useEffect(load, [id]);
 
   async function register() {
     try {
       await api.post(`/events/${id}/register`, { weightKg: weight ? Number(weight) : null });
-      toast('Terdaftar — cek status untuk waitlist');
+      toast('Registered — status may be waitlist.');
       load();
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Failed to register');
@@ -52,18 +50,19 @@ export default function EventPage({ me }: { me: Fighter }) {
   }
 
   async function unregister() {
+    if (!confirm('Cancel your registration for this event?')) return;
     try {
       await api.post(`/events/${id}/unregister`);
-      toast('Registrasi dibatalkan');
+      toast('Registration cancelled.');
       load();
     } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed');
+      toast(err instanceof Error ? err.message : 'Failed to cancel');
     }
   }
 
-  if (event == null) return <Loading />;
+  if (event == null) return <div className="page"><Loading /></div>;
   const registered = event.yourRegistration != null;
-  const full = event.registeredCount >= event.capacity;
+  const isOrganizer = event.organizer.id === me.id;
 
   return (
     <div className="page">
@@ -88,45 +87,63 @@ export default function EventPage({ me }: { me: Fighter }) {
         <div className="faint">
           📍 {event.venueName || '—'} · {event.city}, {event.region} {event.country}
         </div>
-        <div className="faint">👤 Organizer: {event.organizer.nickname} · {event.registeredCount}/{event.capacity} terdaftar</div>
+        <div className="faint">
+          👤 Organizer: {event.organizer.nickname} {isOrganizer && <span className="badge ok">You</span>}
+          {' · '}
+          {event.registeredCount}/{event.capacity} registered
+        </div>
         {event.safetyRequirements.length > 0 && (
-          <div className="faint mt8">
-            🛡️ Syarat keamanan: {event.safetyRequirements.join(' · ')}
-          </div>
+          <div className="safety-note mt8">🛡 Safety requirements: {event.safetyRequirements.join(' · ')}</div>
         )}
         <div className="row-between mt8">
           {registered ? (
-            <span className="badge ok">Terdaftar · {event.yourRegistration?.status}</span>
-          ) : full ? (
-            <span className="badge warn">Penuh / waiting list</span>
+            <span className="badge ok">Registered · {event.yourRegistration?.status}</span>
           ) : (
-            <span className="badge accent">Pendaftar terbuka</span>
+            <span className="badge accent">Open to registration</span>
           )}
         </div>
       </div>
 
       <div className="card stack mt8">
         <h2 className="section-title" style={{ margin: 0 }}>
-          {registered ? 'Registrasi Anda' : 'Daftar event'}
+          {registered ? 'Your registration' : 'Register for this event'}
         </h2>
         <div className="field">
-          <label htmlFor="e-weight">Berat badan (kg, opsional)</label>
-          <input id="e-weight" className="input" type="number" min={40} max={150} value={weight} onChange={(e) => setWeight(e.target.value)} />
+          <label htmlFor="e-weight">Weight (kg, optional)</label>
+          <input id="e-weight" className="input" type="number" min={40} max={250} value={weight} onChange={(e) => setWeight(e.target.value)} />
         </div>
         <div className="row-between">
           {registered ? (
-            <button className="btn danger sm" onClick={unregister}>Batalkan registrasi</button>
+            <button className="btn danger sm" onClick={unregister}>Cancel registration</button>
           ) : (
-            <button className="btn primary sm" onClick={register} disabled={full}>Daftar event</button>
+            <button className="btn primary sm" onClick={register}>Register</button>
           )}
-          <button className="btn ghost sm" onClick={() => navigate('/events')}>← Semua event</button>
+          <button className="btn ghost sm" onClick={() => navigate('/events')}>← All events</button>
         </div>
       </div>
 
+      {isOrganizer && (
+        <div className="card mt16">
+          <h2 className="section-title" style={{ margin: 0 }}>Participants (organizer)</h2>
+          {event.registrations && event.registrations.length > 0 ? (
+            <div className="stack" style={{ marginTop: 10 }}>
+              {event.registrations.map((r) => (
+                <div key={r.nickname} className="row-between">
+                  <span>{r.nickname}</span>
+                  <span className="badge">{r.status}</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="faint">Participant list not available in this view.</p>
+          )}
+        </div>
+      )}
+
       <p className="faint mt16">
-        Kontak sport 18+ saja. Pastikan kebersamaan soal ruleset, berat dan venue sebelum pagi hari.
+        Contact sports are 18+ only. Agree ruleset, weight class and venue with everyone involved
+        before the session.
       </p>
-      <span hidden>{me.id}</span>
     </div>
   );
 }

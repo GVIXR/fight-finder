@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { Empty, Loading } from '../components';
@@ -20,6 +19,7 @@ export default function CommunitiesPage() {
   const [q, setQ] = useState('');
   const [list, setList] = useState<Community[] | null>(null);
   const [form, setForm] = useState({ name: '', description: '', city: '', disciplines: '' });
+  const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
     api.get<{ communities: Community[] }>('/communities').then((d) => setList(d.communities ?? [])).catch(() => setList([]));
@@ -35,9 +35,8 @@ export default function CommunitiesPage() {
     return () => clearTimeout(t);
   }, [q]);
 
-  async function create(e: FormEvent) {
+  async function create(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.name.trim()) return;
     try {
       await api.post('/communities', {
         name: form.name.trim(),
@@ -49,6 +48,7 @@ export default function CommunitiesPage() {
       });
       toast('Community created 🎉');
       setForm({ name: '', description: '', city: '', disciplines: '' });
+      setShowForm(false);
       api.get<{ communities: Community[] }>('/communities').then((d) => setList(d.communities ?? []));
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Failed to create community');
@@ -59,40 +59,66 @@ export default function CommunitiesPage() {
     <div className="page">
       <div className="app-bar" style={{ position: 'static', margin: '0 -16px', padding: '12px 16px' }}>
         <div className="brand">CREW<em>COMMUNITY</em></div>
+        <button className="btn primary sm" onClick={() => setShowForm(!showForm)}>
+          {showForm ? 'Cancel' : '+ Create'}
+        </button>
       </div>
 
-      <div className="field">
-        <label htmlFor="c-q">Cari crew</label>
-        <input id="c-q" className="input" placeholder="nama, kota, atau disiplin" value={q} onChange={(e) => setQ(e.target.value)} />
-      </div>
+      <input
+        className="input"
+        placeholder="Search name, city or discipline…"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        aria-label="Search communities"
+      />
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h2 className="section-title" style={{ margin: 0 }}>Buat community baru</h2>
-        <form onSubmit={create} className="form-grid" style={{ marginTop: 10 }}>
-          <div className="field">
-            <label htmlFor="c-name">Nama *</label>
-            <input id="c-name" className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
-          </div>
-          <div className="field">
-            <label htmlFor="c-city">Kota</label>
-            <input id="c-city" className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
-          </div>
-          <div className="field" style={{ gridColumn: '1 / -1' }}>
-            <label htmlFor="c-desc">Deskripsi</label>
-            <textarea id="c-desc" className="input" rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-          </div>
-          <div className="field" style={{ gridColumn: '1 / -1' }}>
-            <label htmlFor="c-disc">Disiplin (pisahkan koma)</label>
-            <input id="c-disc" className="input" placeholder="boxing, muay thai, bjj" value={form.disciplines} onChange={(e) => setForm({ ...form, disciplines: e.target.value })} />
-          </div>
-        </form>
-        <button className="btn primary sm" onClick={create}>Buat community</button>
-      </div>
+      {showForm && (
+        <div className="card mt16">
+          <form onSubmit={create} className="stack">
+            <div className="field">
+              <label htmlFor="c-name">Community name *</label>
+              <input
+                id="c-name"
+                className="input"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                required
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="c-city">City</label>
+              <input id="c-city" className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+            </div>
+            <div className="field">
+              <label htmlFor="c-disc">Disciplines (comma-separated)</label>
+              <input
+                id="c-disc"
+                className="input"
+                placeholder="boxing, muay thai, bjj"
+                value={form.disciplines}
+                onChange={(e) => setForm({ ...form, disciplines: e.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="c-desc">Description</label>
+              <textarea
+                id="c-desc"
+                className="input"
+                rows={2}
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+              />
+            </div>
+            <button className="btn primary">Create community</button>
+          </form>
+        </div>
+      )}
 
+      <h2 className="section-title">{list ? `${list.length} communities` : '…'}</h2>
       {list == null ? (
         <Loading />
       ) : list.length === 0 ? (
-        <Empty icon="👥">Belum ada community yang cocok.</Empty>
+        <Empty icon="👥">No communities found.</Empty>
       ) : (
         list.map((c) => (
           <Link key={c.id} to={`/community/${c.slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
@@ -105,7 +131,7 @@ export default function CommunitiesPage() {
                     {c.city || '—'}
                     {c.disciplines.length > 0 ? ` · ${c.disciplines.join(', ')}` : ''}
                     {' · '}
-                    {c.memberCount} member
+                    {c.memberCount} members
                   </div>
                 </div>
                 <span className="badge">{c.owner ? c.owner.nickname : 'Open'}</span>

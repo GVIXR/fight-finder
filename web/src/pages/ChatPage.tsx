@@ -1,13 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import type { Fighter } from '../api';
-import { Empty, Loading } from '../components';
+import { Loading } from '../components';
 import { fmtDateTime } from '../format';
-import { toast } from '../App';
 
-interface ChatMessage {
+interface Message {
   id: number;
   sender_id: number;
   body: string;
@@ -16,38 +14,41 @@ interface ChatMessage {
 
 interface Conversation {
   partner: Fighter;
-  messages: ChatMessage[];
+  messages: Message[];
 }
 
-export default function ChatPage() {
+export default function ChatPage({ me }: { me: Fighter }) {
   const navigate = useNavigate();
-  const partnerId = Number(window.location.pathname.split('/').pop() ?? 0);
+  const { partnerId } = useParams();
   const [data, setData] = useState<Conversation | null>(null);
   const [body, setBody] = useState('');
   const [err, setErr] = useState<string | null>(null);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
 
-  const load = () => {
-    api.get<Conversation>(`/messages/conversations/${partnerId}`).then(setData).catch((e) => setErr(e instanceof Error ? e.message : 'Failed'));
-  };
-
-  useEffect(() => {
-    load();
+  const load = useCallback(() => {
+    api
+      .get<Conversation>(`/messages/conversations/${partnerId}`)
+      .then(setData)
+      .catch((e: unknown) => setErr(e instanceof Error ? e.message : 'Failed'));
   }, [partnerId]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [data?.messages.length]);
+    load();
+  }, [partnerId, load]);
+
+  useEffect(() => {
+    const t = setInterval(load, 5000);
+    return () => clearInterval(t);
+  }, [partnerId, load]);
 
   async function send(e: FormEvent) {
     e.preventDefault();
-    if (!body.trim()) return;
+    if (!body.trim() || !partnerId) return;
     try {
-      await api.post('/messages', { recipientId: partnerId, body: body.trim() });
+      await api.post('/messages', { recipientId: Number(partnerId), body: body.trim() });
       setBody('');
       load();
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Failed to send');
+      setErr(e instanceof Error ? e.message : 'Failed to send');
     }
   }
 
@@ -58,17 +59,18 @@ export default function ChatPage() {
           <button className="btn ghost sm" onClick={() => navigate('/match')}>←</button>
           <div className="brand" style={{ marginLeft: 10 }}>CHAT</div>
         </div>
-        <Empty icon="🚫">
+        <div className="empty" style={{ paddingTop: 40 }}>
+          <div className="big">🚫</div>
           {err}
           <br />
           <br />
-          <button className="btn primary sm" onClick={() => navigate('/match')}>Ke halaman match</button>
-        </Empty>
+          <button className="btn primary sm" onClick={() => navigate('/match')}>Go to matches</button>
+        </div>
       </div>
     );
   }
 
-  if (data == null) return <Loading />;
+  if (data == null) return <div className="page"><Loading /></div>;
 
   return (
     <div className="page" style={{ paddingBottom: 120 }}>
@@ -81,35 +83,34 @@ export default function ChatPage() {
         <span className="badge ok">Matched</span>
       </div>
 
-      <div className="stack" style={{ marginTop: 12 }}>
-        {data.messages.map((m) => (
-          <div
-            key={m.id}
-            className="card"
-            style={{ background: m.sender_id === data.partner.id ? undefined : 'rgba(255,77,61,0.08)', borderColor: m.sender_id === data.partner.id ? undefined : 'rgba(255,77,61,0.3)' }}
-          >
-            <div className="faint" style={{ fontSize: 12 }}>
-              {m.sender_id === data.partner.id ? data.partner.nickname : 'Anda'} · {fmtDateTime(m.created_at)}
+      <div className="chat-wrap">
+        {data.messages.length === 0 ? (
+          <p className="muted" style={{ textAlign: 'center', marginTop: 30 }}>
+            No messages yet. Say hi and start the session chat.
+          </p>
+        ) : (
+          data.messages.map((m) => (
+            <div key={m.id} className={`bubble ${m.sender_id === me.id ? 'mine' : ''}`}>
+              {m.body}
+              <time>{fmtDateTime(m.created_at)}</time>
             </div>
-            <p style={{ margin: '6px 0 0' }}>{m.body}</p>
-          </div>
-        ))}
-        <div ref={bottomRef} />
+          ))
+        )}
       </div>
 
-      <form onSubmit={send} className="chat-composer">
+      <form className="chat-composer" onSubmit={send}>
         <input
           className="input"
-          placeholder="Tulis pesan…"
+          placeholder="Message…"
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          style={{ flex: 1 }}
+          aria-label="Message"
         />
-        <button className="btn primary sm" type="submit" disabled={!body.trim()}>Kirim</button>
+        <button className="btn primary" type="submit" disabled={!body.trim()}>Send</button>
       </form>
 
-      <p className="faint mt8" style={{ fontSize: 12 }}>
-        Pesan tetap kental sama aturan mutual consent — keduanya harus sudah terima request sparring.
+      <p className="faint" style={{ position: 'fixed', bottom: 70, left: 0, right: 0, textAlign: 'center', margin: 0, background: 'rgba(11,12,16,0.85)', padding: '4px 8px' }}>
+        This chat is tied to an accepted sparring match. Either of you can end the match any time.
       </p>
     </div>
   );

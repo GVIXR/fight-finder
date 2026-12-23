@@ -66,7 +66,7 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
     setBusy(true);
     try {
       await api.patch('/fighters/me', publicForm);
-      toast('Profil publik disimpan');
+      toast('Public profile saved');
       await onChanged();
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Failed to save');
@@ -92,7 +92,7 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
         lookingForSparring: profile.lookingForSparring,
         aboutSafety: profile.aboutSafety,
       });
-      toast('Profil fighter disimpan');
+      toast('Fighter profile saved');
       await onChanged();
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Failed to save');
@@ -133,7 +133,7 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
               </div>
             </div>
           </div>
-          <button className="btn ghost sm" onClick={signOut}>Keluar</button>
+          <button className="btn ghost sm" onClick={signOut}>Log out</button>
         </div>
         <div className="faint mt8">
           {me.fighter?.lookingForSparring ? 'Open to sparring' : 'Not looking for sparring'}
@@ -141,14 +141,14 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
       </div>
 
       <form className="card stack" onSubmit={savePublic} style={{ marginTop: 12 }}>
-        <h2 className="section-title" style={{ margin: 0 }}>Profil publik</h2>
+        <h2 className="section-title" style={{ margin: 0 }}>Public profile</h2>
         <div className="form-grid">
           <div className="field">
             <label htmlFor="p-nick">Nickname *</label>
             <input id="p-nick" className="input" value={publicForm.nickname} onChange={(e) => setPublicForm({ ...publicForm, nickname: e.target.value })} required />
           </div>
           <div className="field">
-            <label htmlFor="p-city">Kota</label>
+            <label htmlFor="p-city">City</label>
             <input id="p-city" className="input" value={publicForm.city} onChange={(e) => setPublicForm({ ...publicForm, city: e.target.value })} />
           </div>
           <div className="field">
@@ -156,7 +156,7 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
             <input id="p-region" className="input" value={publicForm.region} onChange={(e) => setPublicForm({ ...publicForm, region: e.target.value })} />
           </div>
           <div className="field">
-            <label htmlFor="p-country">Negara</label>
+            <label htmlFor="p-country">Country</label>
             <input id="p-country" className="input" value={publicForm.country} onChange={(e) => setPublicForm({ ...publicForm, country: e.target.value })} />
           </div>
           <div className="field" style={{ gridColumn: '1 / -1' }}>
@@ -168,14 +168,14 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
       </form>
 
       <form className="card stack" onSubmit={saveProfile} style={{ marginTop: 12 }}>
-        <h2 className="section-title" style={{ margin: 0 }}>Profil fighter</h2>
+        <h2 className="section-title" style={{ margin: 0 }}>Fighter profile</h2>
         <div className="form-grid">
           <div className="field">
-            <label htmlFor="f-disc">Disiplin utama *</label>
+            <label htmlFor="f-disc">Primary discipline *</label>
             <input id="f-disc" className="input" value={profile.primaryDiscipline} onChange={(e) => update('primaryDiscipline', e.target.value)} required />
           </div>
           <div className="field">
-            <label htmlFor="f-level">Level</label>
+            <label htmlFor="f-level">Skill level</label>
             <select id="f-level" className="input" value={profile.skillLevel} onChange={(e) => update('skillLevel', e.target.value)}>
               {SKILL_LEVELS.map((s) => (
                 <option key={s} value={s}>{s}</option>
@@ -183,27 +183,27 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
             </select>
           </div>
           <div className="field">
-            <label htmlFor="f-exp">Pengalaman (tahun)</label>
+            <label htmlFor="f-exp">Experience (years)</label>
             <input id="f-exp" className="input" type="number" min={0} value={profile.experienceYears} onChange={(e) => update('experienceYears', Number(e.target.value) || 0)} />
           </div>
           <div className="field">
-            <label htmlFor="f-weight">Berat (kg)</label>
-            <input id="f-weight" className="input" type="number" min={40} max={150} value={profile.weightKg ?? ''} onChange={(e) => update('weightKg', e.target.value ? Number(e.target.value) : null)} />
+            <label htmlFor="f-weight">Weight (kg)</label>
+            <input id="f-weight" className="input" type="number" min={40} max={300} value={profile.weightKg ?? ''} onChange={(e) => update('weightKg', e.target.value ? Number(e.target.value) : null)} />
           </div>
           <div className="field">
-            <label htmlFor="f-height">Tinggi (cm)</label>
-            <input id="f-height" className="input" type="number" min={120} max={230} value={profile.heightCm ?? ''} onChange={(e) => update('heightCm', e.target.value ? Number(e.target.value) : null)} />
+            <label htmlFor="f-height">Height (cm)</label>
+            <input id="f-height" className="input" type="number" min={100} max={250} value={profile.heightCm ?? ''} onChange={(e) => update('heightCm', e.target.value ? Number(e.target.value) : null)} />
           </div>
           <div className="field">
-            <label htmlFor="f-discs">Disiplin lain (koma)</label>
+            <label htmlFor="f-discs">Other disciplines (comma)</label>
             <input id="f-discs" className="input" value={profile.disciplines.join(', ')} onChange={(e) => update('disciplines', splitList(e.target.value))} />
           </div>
           <div className="field">
-            <label htmlFor="f-styles">Gaya favorit (koma)</label>
+            <label htmlFor="f-styles">Preferred styles (comma)</label>
             <input id="f-styles" className="input" value={profile.preferredStyles.join(', ')} onChange={(e) => update('preferredStyles', splitList(e.target.value))} />
           </div>
           <div className="field">
-            <label htmlFor="f-train">Jenis latihan</label>
+            <label htmlFor="f-train">Training types</label>
             <div className="chip-row">
               {['sparring', 'drilling', 'padwork', 'conditioning', 'competition'].map((t) => (
                 <button
@@ -225,18 +225,18 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
             </div>
           </div>
           <div className="field" style={{ gridColumn: '1 / -1' }}>
-            <label htmlFor="f-safety">Komitmen keamanan</label>
+            <label htmlFor="f-safety">Safety notes (optional, shown to invited fighters)</label>
             <textarea id="f-safety" className="input" rows={2} value={profile.aboutSafety} onChange={(e) => update('aboutSafety', e.target.value)} />
           </div>
         </div>
 
         <label className="row-between">
-          <span className="faint">Mencari sparring partner</span>
+          <span className="faint">Open to sparring</span>
           <input type="checkbox" checked={profile.lookingForSparring} onChange={(e) => update('lookingForSparring', e.target.checked)} />
         </label>
 
         <div className="field">
-          <label>Ketersediaan sesi (tanggal hari & jam)</label>
+          <label>Session availability (day + time)</label>
           <div className="stack" style={{ gap: 6 }}>
             {slots.map((s, i) => (
               <div key={i} className="row-between" style={{ gap: 8 }}>
@@ -262,16 +262,17 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
               className="btn ghost sm"
               onClick={() => setSlots((prev) => [...prev, { day: 1, from: '', to: '' }])}
             >
-              + Tambah slot
+              + Add slot
             </button>
           </div>
         </div>
 
-        <button className="btn primary sm" disabled={busy}>Simpan profil fighter</button>
+        <button className="btn primary sm" disabled={busy}>Save fighter profile</button>
       </form>
 
       <p className="faint mt16">
-        Profil publik bisa dilihat siapa pun yang login. Kredensial API tidak disimpan di DB — keyring OS.
+        Public profiles are visible to any logged-in user. API credentials are stored in this
+      browser's localStorage — use a device you trust and log out on shared machines.
       </p>
     </div>
   );

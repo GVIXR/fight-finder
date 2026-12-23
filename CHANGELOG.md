@@ -1,0 +1,62 @@
+# Changelog
+
+All notable changes to this project are documented here. Format: Keep a Changelog (0.1.x).
+Versioning: 0.1.0 (MVP, initial public dev release).
+
+## [0.1.0] — MVP
+
+### Added
+
+- **Accounts:** register/login (scrypt passwords), JWT access + rotating refresh tokens, 18+
+  gate at registration, owner-only `/auth/me` (includes email/age for the account owner).
+- **Fighter profiles & discovery:** profile upsert (disciplines, skill level, experience, weight/
+  height, styles, training types, weekly availability, safety notes, open-to-sparring toggle);
+  discovery with filters (discipline, skill, weight range, query, distance) and **distance bands**
+  (no raw km/coords in responses).
+- **Matching engine:** weighted scoring (discipline 35%, skill 25%, weight safety 20%, distance 12%,
+  schedule overlap 8%) with explainable flags; ranked candidates endpoint; pure functions with
+  unit tests (including weight-class boundaries and compatibility same/adjacent/far).
+- **Sparring matching with mutual consent:** structured requests (message, ruleset, venue, gear,
+  safety ack), 7-day expiry, addressee-only accept/decline, requester-only cancel while pending,
+  duplicate prevention (both directions), active matches, end-match (either party), messaging
+  restricted to accepted partners, block ends matches and affects discovery/requests/chat.
+- **Messaging:** conversations list, history with read-marking, send (consent-gated), notifications.
+- **Crews/communities:** create/list/search/join/leave, forum threads and replies, member-only
+  posting, post deletion by author or owner/moderator, join notifications.
+- **Events:** create (format, discipline, ruleset, venue, capacity, safety requirements), list/
+  filter, register with weight (auto waitlist when full), unregister, organizer-only participant
+  list, 18+ enforcement, end-after-start validation.
+- **Moderation:** blocks (add/list/unblock; symmetric effect + ends active matches), reports.
+- **Notifications:** in-app notifications table + list/read-all (request/accept/message/event
+  registration/member joined/match ended/cancelled).
+- **Web (PWA):** mobile-first React app with custom dark design system; pages: login/register,
+  discover (filters), fighter profile + spar request/report/block modal, match (candidates with
+  scores, request inbox/outbox with accept/decline/cancel, active matches), communities (create/
+  search, join/leave, threads/replies with moderation), events (create form, list/filter, detail
+  with register/cancel, organizer participant view), messages/conversations + chat (polling),
+  profile (public + fighter profile editing, availability slots, log out). Installable PWA with
+  manifest + service worker (shell cached; private chat/network not cached offline).
+- **Tooling/ops:** npm workspaces monorepo; migrations on boot (transactional, `user_version`);
+  seed script for dev data; rate limiting (global + auth endpoints); error handling with
+  400/401/403/404/409/500 mapping; ESLint flat config; Vitest config (sqlite shim for the runner);
+  README, architecture, API, design-system, security, deployment, Android packaging docs; CI workflow.
+- **Tests:** 40 passing tests across unit (matching/weight classes/passwords/schemas) and
+  integration (auth, registration validation, privacy assertions, sparring consent flows, blocks,
+  messaging authorization, events capacity/waitlist, communities moderation).
+
+### Not included (documented roadmap)
+
+- Account deletion, email verification, password reset.
+- Admin review queue UI / automated moderation; push notifications; WebSockets.
+- Map view (list-first), women-only visibility, post-session feedback, reconfirmation reminders.
+- Competition opponent-interest listings; club verification/announcements; native Android build
+  (PWA/TWA documented instead).
+- Postgres production path (SQLite MVP), shared rate-limit store (in-memory per instance).
+
+### Verified
+
+- `npm ci` clean install, build (server + web), lint, typecheck, and the full test suite pass.
+- API smoke-tested end-to-end (register → profile → matching → request → accept → message; events
+  capacity/waitlist; communities join/thread/post/delete; blocks).
+
+[0.1.0]: https://github.com/GVIXR/fight-finder/releases/tag/v0.1.0

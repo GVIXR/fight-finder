@@ -41,7 +41,8 @@ export function matchingRoutes(ctx: Ctx): Router {
         total: ranked.length,
         candidates: ranked.map(({ profile, score }) => ({
           fighter: publicFighter(ctx.db, (profile as { userId: number }).userId),
-          score,
+          // Distance band only — raw km never leaves the server (privacy rule).
+          score: { total: score.total, breakdown: score.breakdown, flags: score.flags },
         })),
       });
     }),

@@ -53,18 +53,29 @@ export function fightersRoutes(ctx: Ctx): Router {
         .filter(({ fighter }) => q.discipline == null || fighter.fighter != null)
         .map(({ fighter }) => fighter);
 
-      // Location filtering & distance (approximate, coarse coords only).
+      // Location filtering & distance bands. NEVER expose raw coordinates or km.
       if (q.lat != null && q.lng != null) {
-        const withDistance = cards.map((c) => {
-          const u = getUser(ctx.db, c.id)!;
-          const km =
-            u.lat != null && u.lng != null ? haversineKm(q.lat!, q.lng!, u.lat, u.lng) : undefined;
-          return { c, km };
-        });
+              const lat = q.lat;
+              const lng = q.lng;
+              const withDistance = cards.map((c) => {
+                const u = getUser(ctx.db, c.id)!;
+                const km =
+                  u.lat != null && u.lng != null ? haversineKm(lat, lng, u.lat, u.lng) : undefined;
+                return { c, km };
+              });
+        const pickBand = (km: number): string => {
+          if (km < 1) return '<1 km';
+          if (km < 5) return '1–5 km';
+          if (km < 10) return '5–10 km';
+          if (km < 25) return '10–25 km';
+          if (km < 50) return '25–50 km';
+          if (km < 100) return '50–100 km';
+          return '>100 km';
+        };
         cards = withDistance
           .filter((x) => x.km != null && (q.radiusKm == null || x.km <= q.radiusKm))
           .sort((a, b) => (a.km ?? 0) - (b.km ?? 0))
-          .map((x) => ({ ...x.c, distanceKm: x.km }));
+          .map((x) => ({ ...x.c, distanceBand: pickBand(x.km!) }));
       }
 
       res.json({ total: cards.length, fighters: cards.slice(q.offset, q.offset + q.limit) });

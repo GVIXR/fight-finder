@@ -44,11 +44,12 @@ export function sparringRoutes(ctx: Ctx): Router {
       const pending = ctx.db
         .prepare(
           `SELECT 1 AS x FROM sparring_requests
-           WHERE requester_id = ? AND addressee_id = ? AND status = 'pending'`,
+           WHERE status = 'pending'
+             AND ((requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?))`,
         )
-        .get(me.id, addressee.id);
+        .get(me.id, addressee.id, addressee.id, me.id);
       if (pending) {
-        res.status(409).json({ error: 'duplicate', message: 'You already have a pending request to this fighter.' });
+        res.status(409).json({ error: 'duplicate', message: 'There is already a pending sparring request between you.' });
         return;
       }
       const info = ctx.db
