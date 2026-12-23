@@ -62,6 +62,24 @@ release, and uploads artifacts. Release builds refuse non-`https` URLs.
   and a runnable release APK (requires the hosted HTTPS URL + signing key, which are
   owner-supplied). The CI `emulator-smoke` job provides that check when run with `PWA_URL`.
 
+## White screen / runtime validation (P0)
+
+- Root cause (evidence): the committed debug APK was built with `-PpwaUrl=http://10.0.2.2:8080`
+  (emulator loopback to the host). There is **no public HTTPS PWA deployment** (docs use a
+  `domain-asli` placeholder; no host/URL is configured), so on a physical device — or an
+  emulator without the dev server on host:8080 — the WebView cannot load the app and shows
+  a blank/white screen. This is a **deployment/URL issue**, not a `example.com` fallback
+  (`build.gradle` throws when `pwaUrl` is missing and release requires `https://`).
+- Hardening: the shell now shows a full-screen loading view ("Loading Fight Finder…"),
+  a 20s load timeout that switches to a readable error + Retry, and clears that state on
+  success/error. No silent blank screen.
+- Runtime validation is **pending** (no emulator/device/KVM in this environment; `adb devices`
+  empty). The CI `emulator-smoke` job installs/launches the debug APK and uploads
+  `window.xml`/`logcat.txt` when run with `PWA_URL`.
+- To test on an emulator: start the backend/web on host port 8080, install the debug APK,
+  and open `http://10.0.2.2:8080` (the emulator maps 10.0.2.2 to the host). For a physical
+  device or release, use a public **HTTPS** PWA URL (`PWA_URL`), not the loopback.
+
 ## Security notes
 
 - `file`/`content` access disabled; mixed content never; cleartext blocked in release.
