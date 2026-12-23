@@ -7,6 +7,7 @@ import { resetRateLimits } from '../src/middleware/rate-limit.js';
 
 export interface TestHarness {
   app: ReturnType<typeof createApp>['app'];
+  db: ReturnType<typeof createApp>['db'];
   close(): void;
 }
 
@@ -21,7 +22,7 @@ export function makeHarness(): TestHarness {
     refreshTtlSec: 3600,
     minAgeYears: 18,
   });
-  return { app: handle.app, close: () => handle.close() };
+  return { app: handle.app, db: handle.db, close: () => handle.close() };
 }
 
 const PASSWORD = 'password123';

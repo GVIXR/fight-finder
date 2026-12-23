@@ -86,11 +86,17 @@ optionally with `message`.
 | GET | `/notifications` | Recent notifications (unread count). |
 | POST | `/notifications/read-all` | Mark all read. |
 
+## Password reset
+
+- `POST /api/v1/auth/forgot-password` `{ email }` → `200 { ok:true }` (always generic; if the email
+  exists a single-use link is sent via the mailer hook — development logs it to the server console).
+- `POST /api/v1/auth/reset-password` `{ token, password }` → `200 { ok:true }` or `400` invalid/
+  expired/weak. Tokens: SHA-256 at rest, 1 h TTL, single-use; resetting revokes the user's
+  refresh tokens (access tokens remain valid until their short TTL).
+
 ## Known limitations (API)
 
-- No account deletion endpoint yet (roadmap). No admin review queue UI (reports are stored;
-  moderation is operational/manual).
-- Messaging is polling-based on the client (5 s) — no WebSocket/push yet.
+- No admin review queue UI (reports are stored; moderation is operational/manual).
 - Availability is stored as weekly `{day, from, to}` slots; no timezone handling in MVP (local
   time per user, documented limitation).
 - No image uploads (avatar = initials). No map tiles (list-first UX).

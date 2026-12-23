@@ -3,6 +3,20 @@
 All notable changes to this project are documented here. Format: Keep a Changelog (0.1.x).
 Versioning: 0.1.0 (MVP, initial public dev release).
 
+## [Unreleased]
+
+### Added
+
+- **Password reset:** single-use reset tokens (SHA-256 at rest, 1 h TTL), generic forgot-password
+  response, revokes refresh tokens on reset; mailer hook (dev logs the link; production needs an
+  email/SMTP provider).
+- **Delete account UI:** password re-confirmation + explicit confirmation on /profile (API already
+  supported it; now wired with error handling).
+- **Legal/trust pages:** Terms and Privacy (draft, for owner review) linked from login.
+- **Hardening:** security headers (CSP, nosniff, frame-deny, referrer/policies, HSTS in production),
+  explicit 18+ checkbox at registration, demo seeding refused in production unless `SEED_DEMO=1`.
+- **Tests:** 4 integration tests for the reset flow (valid/single-use/expired/invalid/weak/generic).
+
 ## [0.1.0] — MVP
 
 ### Added

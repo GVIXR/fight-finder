@@ -6,6 +6,11 @@ import { config } from '../config.js';
 import { openDb, migrate } from './client.js';
 import { hashPassword } from '../auth/passwords.js';
 
+if (process.env.NODE_ENV === 'production' && process.env.SEED_DEMO !== '1') {
+  console.error('Refusing to seed demo accounts in production. Set SEED_DEMO=1 only for disposable demo data.');
+  process.exit(1);
+}
+
 const db = openDb(config.dbPath);
 migrate(db);
 

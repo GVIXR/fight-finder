@@ -114,6 +114,30 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
     navigate('/login', { replace: true });
   }
 
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+
+  async function deleteAccount() {
+    setDeleteError(null);
+    if (!deleteConfirm) {
+      setDeleteError('Tick the confirmation first.');
+      return;
+    }
+    setDeleteBusy(true);
+    try {
+      await api.delete('/auth/account', { password: deletePassword });
+      api.logout();
+      toast('Account deleted.');
+      navigate('/login', { replace: true });
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Failed to delete account.');
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
+
   return (
     <div className="page">
       <div className="app-bar" style={{ position: 'static', margin: '0 -16px', padding: '12px 16px' }}>
@@ -139,6 +163,20 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
           {me.fighter?.lookingForSparring ? 'Open to sparring' : 'Not looking for sparring'}
         </div>
       </div>
+
+      <form className="card stack" onSubmit={(e) => { e.preventDefault(); void deleteAccount(); }} style={{ marginTop: 12, borderColor: 'rgba(255,90,90,0.5)' }}>
+        <h2 className="section-title" style={{ margin: 0 }}>Delete account</h2>
+        <p className="faint">
+          Permanent: removes your account, messages, requests and communities you own (ownership passes to the oldest member or the community is removed). This cannot be undone.
+        </p>
+        {deleteError && <p className="safety-note">{deleteError}</p>}
+        <label htmlFor="delete-password">Your password</label>
+        <input id="delete-password" className="input" type="password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} required />
+        <label>
+          <input type="checkbox" checked={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.checked)} /> I understand this is permanent.
+        </label>
+        <button className="btn danger block" disabled={deleteBusy}>{deleteBusy ? '…' : 'Delete my account'}</button>
+      </form>
 
       <form className="card stack" onSubmit={savePublic} style={{ marginTop: 12 }}>
         <h2 className="section-title" style={{ margin: 0 }}>Public profile</h2>

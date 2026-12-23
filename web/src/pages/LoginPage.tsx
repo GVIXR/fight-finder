@@ -114,6 +114,9 @@ export default function LoginPage({ onAuthed }: { onAuthed: () => Promise<void> 
               minLength={mode === 'register' ? 10 : 1}
             />
           </div>
+          <label className="field" style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 400 }}>
+            <input type="checkbox" required /> I confirm I am 18 or older.
+          </label>
           {error && <p className="safety-note" style={{ marginBottom: 12 }}>{error}</p>}
           <button className="btn primary block" disabled={busy}>
             {busy ? '…' : mode === 'login' ? 'Enter the ring' : 'Create account'}
@@ -126,9 +129,14 @@ export default function LoginPage({ onAuthed }: { onAuthed: () => Promise<void> 
             <>Already registered? <button onClick={() => setMode('login')}>Log in</button></>
           )}
         </div>
-        <p className="faint" style={{ marginTop: 24, textAlign: 'center' }}>
+        <p className="faint" style={{ marginTop: 16, textAlign: 'center' }}>
           Fight Finder is 18+. Sparring requires mutual consent and clear rules — no exceptions.
         </p>
+        <div className="row" style={{ justifyContent: 'center', gap: 16, marginTop: 8 }}>
+          <button type="button" style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer' }} onClick={() => navigate('/forgot-password')}>Forgot password?</button>
+          <button type="button" style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer' }} onClick={() => navigate('/terms')}>Terms</button>
+          <button type="button" style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer' }} onClick={() => navigate('/privacy')}>Privacy</button>
+        </div>
       </div>
     </div>
   );

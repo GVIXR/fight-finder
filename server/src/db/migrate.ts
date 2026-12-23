@@ -189,4 +189,16 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX idx_events_city_start ON events(city, starts_at);
   CREATE INDEX idx_refresh_user ON refresh_tokens(user_id, revoked);
   `,
+  // v2 — single-use password reset tokens
+  `
+  CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at INTEGER NOT NULL,
+    used_at INTEGER,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX idx_password_reset_user ON password_reset_tokens(user_id);
+  `,
 ];

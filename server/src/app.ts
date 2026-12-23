@@ -6,6 +6,7 @@ import { errorHandler } from './middleware/error-handler.js';
 import { rateLimit } from './middleware/rate-limit.js';
 import { requireAuth } from './middleware/require-auth.js';
 import { authRoutes } from './routes/auth.routes.js';
+import { passwordResetRoutes } from './routes/password-reset.routes.js';
 import { communitiesRoutes } from './routes/communities.routes.js';
 import { eventsRoutes } from './routes/events.routes.js';
 import { fightersRoutes } from './routes/fighters.routes.js';
@@ -44,6 +45,20 @@ export function createApp(opts: {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '128kb' }));
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    );
+    if (process.env.NODE_ENV === 'production') {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    next();
+  });
   if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
   app.use(rateLimit({ name: 'global', windowMs: 60_000, max: 300 }));
 
@@ -53,6 +68,7 @@ export function createApp(opts: {
 
   const auth = requireAuth(ctx.jwtSecret);
   app.use('/api/v1/auth', authRoutes(ctx));
+  app.use('/api/v1/auth', passwordResetRoutes(ctx));
   // All data routes require auth: privacy-first MVP (no public scraping of fighters).
   app.use('/api/v1/fighters', auth, fightersRoutes(ctx));
   app.use('/api/v1/matching', auth, matchingRoutes(ctx));

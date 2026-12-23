@@ -12,6 +12,10 @@ import EventPage from './pages/EventPage';
 import MessagesPage from './pages/MessagesPage';
 import ChatPage from './pages/ChatPage';
 import ProfilePage from './pages/ProfilePage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import TermsPage from './pages/TermsPage';
+import PrivacyPage from './pages/PrivacyPage';
 
 /** Global toast: dispatch a CustomEvent; pages/toast helper read it. */
 export function toast(msg: string) {
@@ -67,18 +71,23 @@ export default function App() {
     );
   }
 
-  if (!me && location.pathname !== '/login') {
+  if (!me && !['/login', '/forgot-password', '/reset-password', '/terms', '/privacy'].includes(location.pathname)) {
     return <Navigate to="/login" replace />;
   }
 
   const isChat = location.pathname.startsWith('/chat/');
-  const showTabs = me != null && !isChat && location.pathname !== '/login';
+  const showTabs =
+    me != null && !isChat && !['/login', '/forgot-password', '/reset-password', '/terms', '/privacy'].includes(location.pathname);
 
   return (
     <div className="app-shell">
       {toastMsg && <div className="toast">{toastMsg}</div>}
       <Routes>
         <Route path="/login" element={<LoginPage onAuthed={refresh} />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
         {me && (
           <>
             <Route path="/" element={<DiscoverPage me={me} />} />
