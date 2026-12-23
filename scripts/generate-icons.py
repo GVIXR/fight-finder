@@ -45,6 +45,7 @@ def make_icon(size: int, maskable: bool = False) -> Image.Image:
 def main() -> None:
     make_icon(512).save(PUBLIC / 'icon-512.png')
     make_icon(192).save(PUBLIC / 'icon-192.png')
+    make_icon(180).save(PUBLIC / 'icon-180.png')  # iOS home screen
     make_icon(512, maskable=True).save(PUBLIC / 'icon-maskable-512.png')
     print('icons written:', sorted(p.name for p in PUBLIC.glob('icon-*.png')))
 
