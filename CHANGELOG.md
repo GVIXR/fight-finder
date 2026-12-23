@@ -18,6 +18,8 @@ Versioning: 0.1.0 (MVP, initial public dev release).
 - **Tests:** 4 integration tests for the reset flow (valid/single-use/expired/invalid/weak/generic).
 - **Admin moderation:** admin-only report queue (list/resolve/dismiss/suspend 7d), `make-admin` CLI,
   suspension blocks data routes (403), admin link in Profile.
+- **Email verification:** single-use 24 h tokens (`/auth/verify-email`, `/auth/resend-verification`),
+  `/auth/me` exposes `emailVerified`, login page auto-verifies via `?verify=`, dev mailer logs links.
 
 ## [0.1.0] — MVP
 

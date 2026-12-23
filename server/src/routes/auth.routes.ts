@@ -113,7 +113,7 @@ export function authRoutes(ctx: Ctx): Router {
       const user = requireUser(ctx.db, req.user!.id);
       const profile = getProfile(ctx.db, user.id);
       res.json({
-        user: { ...publicFighter(ctx.db, user.id), isAdmin: Boolean((ctx.db.prepare('SELECT is_admin FROM users WHERE id = ?').get(user.id) as { is_admin: number } | undefined)?.is_admin) },
+        user: { ...publicFighter(ctx.db, user.id), isAdmin: Boolean((ctx.db.prepare('SELECT is_admin FROM users WHERE id = ?').get(user.id) as { is_admin: number } | undefined)?.is_admin), emailVerified: Boolean((ctx.db.prepare('SELECT email_verified_at FROM users WHERE id = ?').get(user.id) as { email_verified_at: string | null } | undefined)?.email_verified_at) },
         // Private to the account owner only:
         email: user.email,
         age: ageFrom(user.birth_date),

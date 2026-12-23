@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { toast } from '../App';
 
@@ -12,6 +12,17 @@ export default function LoginPage({ onAuthed }: { onAuthed: () => Promise<void> 
   const [birthDate, setBirthDate] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const verifyToken = searchParams.get('verify');
+  useEffect(() => {
+    if (!verifyToken) return;
+    let cancelled = false;
+    api
+      .post('/auth/verify-email', { token: verifyToken })
+      .then(() => { if (!cancelled) setError('Email verified. You can log in.'); })
+      .catch(() => { if (!cancelled) setError('Invalid or expired verification link.'); });
+    return () => { cancelled = true; };
+  }, [verifyToken]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();

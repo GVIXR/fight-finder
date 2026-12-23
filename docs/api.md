@@ -102,7 +102,13 @@ optionally with `message`.
 - Admin flag: set via `npm run make-admin -- <email>` (CLI) after the account exists.
 - Suspended users get `403` on data routes (login still works).
 
-## Known limitations (API)
+## Email verification
+
+- `POST /api/v1/auth/verify-email` `{ token }` → `200 { ok:true }` or `400` invalid/expired (single-use,
+  24 h, sets `users.email_verified_at`).
+- `POST /api/v1/auth/resend-verification` (auth) → generic `200`; sends a link only if unverified.
+- The link opens `/login?verify=<token>` (the login page verifies and shows a message). Dev: the mailer
+  logs the link; production needs an email/SMTP provider.
 
 - No content-removal/escalation UI beyond suspend; reports store text only.
 - Availability is stored as weekly `{day, from, to}` slots; no timezone handling in MVP (local
