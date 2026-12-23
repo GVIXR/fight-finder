@@ -53,6 +53,12 @@ Versioning: 0.1.0 (MVP, initial public dev release).
   (PWA/TWA documented instead).
 - Postgres production path (SQLite MVP), shared rate-limit store (in-memory per instance).
 
+### Fixed
+
+- **Event capacity race:** registration now decides capacity and inserts in a single atomic
+  statement (`INSERT … SELECT … CASE … RETURNING status`) instead of check-then-insert, with a
+  regression test asserting exactly one `registered` under concurrent registrations at capacity 1.
+
 ### Verified
 
 - `npm ci` clean install, build (server + web), lint, typecheck, and the full test suite pass.

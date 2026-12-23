@@ -120,19 +120,26 @@ export function eventsRoutes(ctx: Ctx): Router {
       if (raw.registration_status !== 'open') {
         throw new HttpError(409, 'Registration is closed for this event.');
       }
-      const count = ctx.db
-        .prepare(`SELECT COUNT(*) AS n FROM event_registrations WHERE event_id = ? AND status = 'registered'`)
-        .get(id) as { n: number };
       const existing = ctx.db
         .prepare('SELECT 1 AS x FROM event_registrations WHERE event_id = ? AND user_id = ?')
         .get(id, me.id);
       if (existing) {
         throw new HttpError(409, 'You are already registered for this event.');
       }
-      const status = count.n < raw.capacity ? 'registered' : 'waitlist';
-      ctx.db
-        .prepare('INSERT INTO event_registrations (event_id, user_id, weight_kg, status) VALUES (?, ?, ?, ?)')
-        .run(id, me.id, body.weightKg ?? null, status);
+      // Atomic capacity decision + insert in ONE statement (no check-then-insert race:
+      // concurrent registrations can't both see "capacity available" and both register).
+      const inserted = ctx.db
+        .prepare(
+          `INSERT INTO event_registrations (event_id, user_id, weight_kg, status)
+           SELECT ?, ?, ?, CASE
+             WHEN (SELECT COUNT(*) FROM event_registrations WHERE event_id = ? AND status = 'registered') < ?
+               THEN 'registered'
+             ELSE 'waitlist'
+           END
+           RETURNING status`,
+        )
+        .get(id, me.id, body.weightKg ?? null, id, raw.capacity) as { status: 'registered' | 'waitlist' };
+      const status = inserted.status;
       notify(ctx.db, event.organizer.id, 'event_registration', { eventId: id, who: me.nickname });
       res.status(201).json({ registration: { status, weightKg: body.weightKg ?? null }, event: getEvent(ctx, id) });
     }),

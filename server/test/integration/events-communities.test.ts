@@ -54,6 +54,32 @@ describe('events & communities', () => {
     expect(regs.body.registrations).toHaveLength(2);
   });
 
+  it('enforces capacity atomically under concurrent registrations', async () => {
+    const created = await request(h.app).post('/api/v1/events').set(auth(u1.token)).send({
+      title: 'Atomic capacity event',
+      discipline: 'Boxing',
+      format: 'smoker',
+      city: 'Jakarta',
+      startsAt: future(),
+      capacity: 1,
+    });
+    expectStatus(created, 201);
+    const id = created.body.event.id;
+    // Two concurrent registrations against capacity 1: exactly one must be 'registered'.
+    const [r1, r2] = await Promise.all([
+      request(h.app).post(`/api/v1/events/${id}/register`).set(auth(u2.token)).send({}),
+      request(h.app).post(`/api/v1/events/${id}/register`).set(auth(u3.token)).send({}),
+    ]);
+    expect(r1.status).toBe(201);
+    expect(r2.status).toBe(201);
+    const statuses = [r1.body.registration.status, r2.body.registration.status].sort();
+    expect(statuses).toEqual(['registered', 'waitlist']);
+    const regs = await request(h.app).get(`/api/v1/events/${id}/registrations`).set(auth(u1.token));
+    expectStatus(regs, 200);
+    const registered = regs.body.registrations.filter((x: { status: string }) => x.status === 'registered');
+    expect(registered).toHaveLength(1);
+  });
+
   it('non-organizers cannot view registrations (403), and unregister works', async () => {
     const created = await request(h.app).post('/api/v1/events').set(auth(u1.token)).send({
       title: 'Test Open Mat',
