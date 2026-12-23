@@ -106,6 +106,37 @@ proxy you control).
 - Have an operational moderation process for reports/blocks; the API stores reports for review
   (no automated actioning in MVP).
 
+## Docker (single image, API + static web)
+
+```bash
+docker build -t fight-finder .
+docker run -p 8080:8080 -v fight-finder-data:/data \
+  -e FIGHT_FINDER_JWT_SECRET='<32+ chars>' fight-finder
+# http://localhost:8080  (put a TLS-terminating proxy in front for public/PWA use)
+```
+
+The image runs `server/dist` + `web/dist` on one origin, keeps SQLite in `/data` (volume),
+and has a `/healthz` healthcheck. `node:sqlite` is built into Node 22+ (no native build steps).
+
+## Free hosting (no cost) — with caveats
+
+You can deploy the Docker image (or the repo) on a free tier of a Node/container host
+(e.g. Render/Railway/Fly-style free services) and reach it over HTTPS, which is what PWA
+installation requires. Caveats to know before relying on it:
+
+- **Ephemeral filesystem:** many free instances reset their disk on restart/deploy, so SQLite
+  data can be lost. For persistent data you need a persistent volume (often a paid feature)
+  or a database (Postgres) — a roadmap item. For quick testing, ephemeral is fine.
+- **Cold starts:** free services may sleep; the first request can be slow.
+- **Single instance:** SQLite is single-writer; run one replica only.
+- TLS/HTTPS is provided by the host platform; set `TRUST_PROXY=1` behind their proxy.
+- No account deletion/email verification/password reset yet (deletion endpoint exists; a public
+  deletion web link is still needed for store compliance).
+
+Publishing to Google Play has a one-time registration fee (not free); an **APK via TWA
+(Bubblewrap)** can be sideloaded without the store but still needs a public HTTPS PWA URL plus
+Android tooling/signing — the PWA install path is simpler and free.
+
 ## What this deployment does NOT include
 
 - No email verification/password reset/account deletion (roadmap).
