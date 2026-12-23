@@ -197,6 +197,15 @@ contact sport only for adults; never use the platform to arrange unsupervised fi
 doxxing and intimidation are not allowed and are reportable. Reports are reviewed by moderators
 (staffed operationally; the MVP stores reports and blocks for review).
 
+## Documentation & wiki
+
+- In-repo docs: `docs/architecture.md`, `docs/api.md`, `docs/design-system.md`, `docs/security.md`,
+  `docs/deployment.md`, `docs/android-packaging.md`, `docs/research.md`.
+- GitHub Wiki (`/wiki`): guided walkthrough (Home, Getting Started, Architecture, API, Matching
+  Engine, Safety & Consent, Deployment, Android & PWA, Contributing, Roadmap, FAQ), mirrored in
+  `docs/wiki/`. To publish it once: open the repo's **Wiki** tab → create the first page (Home),
+  then run `bash scripts/publish-wiki.sh` (clones the wiki repo, copies pages, commits, pushes).
+
 ## License
 
 MIT — see `LICENSE`. © 2026 GVIXR and Fight Finder contributors.

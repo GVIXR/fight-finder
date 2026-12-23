@@ -23,6 +23,9 @@ Versioning: 0.1.0 (MVP, initial public dev release).
 - **Account deletion:** `DELETE /api/v1/auth/account` with password re-confirmation — revokes
   tokens, frees the email, cascades owned content; owned communities transfer to the oldest
   member (or are removed if there is none).
+- **Wiki:** 11 pages under `docs/wiki/` (Home, Getting Started, Architecture, API, Matching
+  Engine, Safety & Consent, Deployment, Android & PWA, Contributing, Roadmap, FAQ) plus
+  `scripts/publish-wiki.sh` to sync them to the GitHub wiki.
 - **Messaging:** conversations list, history with read-marking, send (consent-gated), notifications.
 - **Crews/communities:** create/list/search/join/leave, forum threads and replies, member-only
   posting, post deletion by author or owner/moderator, join notifications.
