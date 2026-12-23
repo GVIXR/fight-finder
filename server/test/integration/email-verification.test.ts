@@ -36,20 +36,50 @@ describe('email verification', () => {
 
   it('resend is generic and creates a token only for unverified accounts', async () => {
     const h = setup();
-    const u = await registerUser(h.app, { email: 'resend@example.com' });
-    expectStatus(
-      await request(h.app).post('/api/v1/auth/resend-verification').set('Authorization', `Bearer ${u.token}`),
-      200,
-    );
+    const reg = await request(h.app)
+      .post('/api/v1/auth/register')
+      .send({ email: 'resend@example.com', password: 'password123', nickname: 'resend', birthDate: '1995-01-01' });
+    expectStatus(reg, 201);
+    const auth = `Bearer ${reg.body.accessToken}`;
+    const userId = reg.body.user.id as number;
+    expectStatus(await request(h.app).post('/api/v1/auth/resend-verification').set('Authorization', auth), 200);
     const count = () =>
-      h.db.prepare('SELECT COUNT(*) AS c FROM email_verification_tokens WHERE user_id = ?').get(u.user.id) as { c: number };
+      h.db.prepare('SELECT COUNT(*) AS c FROM email_verification_tokens WHERE user_id = ?').get(userId) as { c: number };
     expect(count().c).toBe(1);
 
     // verify, then the account is flagged verified
-    const token = createEmailVerificationToken(h.db, u.user.id);
+    const token = createEmailVerificationToken(h.db, userId);
     expectStatus(await request(h.app).post('/api/v1/auth/verify-email').send({ token }), 200);
-    const me = await request(h.app).get('/api/v1/auth/me').set('Authorization', `Bearer ${u.token}`);
+    const me = await request(h.app).get('/api/v1/auth/me').set('Authorization', auth);
     expectStatus(me, 200);
     expect(me.body.user.emailVerified).toBe(true);
+  });
+
+  it('requires email verification to send sparring requests', async () => {
+    const h = setup();
+    const reg1 = await request(h.app)
+      .post('/api/v1/auth/register')
+      .send({ email: 'gate1@example.com', password: 'password123', nickname: 'gate1', birthDate: '1995-01-01' });
+    expectStatus(reg1, 201);
+    const reg2 = await request(h.app)
+      .post('/api/v1/auth/register')
+      .send({ email: 'gate2@example.com', password: 'password123', nickname: 'gate2', birthDate: '1995-01-01' });
+    expectStatus(reg2, 201);
+    const u1 = reg1.body.user as { id: number };
+    const u2 = reg2.body.user as { id: number };
+
+    const blocked = await request(h.app)
+      .post('/api/v1/sparring/requests')
+      .set('Authorization', `Bearer ${reg1.body.accessToken}`)
+      .send({ addresseeId: u2.id, message: 'hi', safetyAck: true });
+    expectStatus(blocked, 403);
+
+    const token = createEmailVerificationToken(h.db, u1.id);
+    expectStatus(await request(h.app).post('/api/v1/auth/verify-email').send({ token }), 200);
+    const ok = await request(h.app)
+      .post('/api/v1/sparring/requests')
+      .set('Authorization', `Bearer ${reg1.body.accessToken}`)
+      .send({ addresseeId: u2.id, message: 'hi', safetyAck: true });
+    expectStatus(ok, 201);
   });
 });

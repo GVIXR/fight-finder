@@ -109,6 +109,7 @@ optionally with `message`.
 - `POST /api/v1/auth/resend-verification` (auth) → generic `200`; sends a link only if unverified.
 - The link opens `/login?verify=<token>` (the login page verifies and shows a message). Dev: the mailer
   logs the link; production needs an email/SMTP provider.
+- Sparring requests (`POST /api/v1/sparring/requests`) require a verified email (`403 verify_email`).
 
 - No content-removal/escalation UI beyond suspend; reports store text only.
 - Availability is stored as weekly `{day, from, to}` slots; no timezone handling in MVP (local

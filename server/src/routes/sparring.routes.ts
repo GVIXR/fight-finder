@@ -19,6 +19,13 @@ export function sparringRoutes(ctx: Ctx): Router {
     '/requests',
     wrap(async (req, res) => {
       const me = requireUser(ctx.db, req.user!.id);
+      const verified = ctx.db
+        .prepare('SELECT email_verified_at FROM users WHERE id = ?')
+        .get(me.id) as { email_verified_at: string | null } | undefined;
+      if (!verified?.email_verified_at) {
+        res.status(403).json({ error: 'verify_email', message: 'Verify your email before sending sparring requests.' });
+        return;
+      }
       const body = parse(sparringRequestSchema, req.body);
       if (body.addresseeId === me.id) {
         res.status(400).json({ error: 'self_request', message: 'You cannot invite yourself.' });

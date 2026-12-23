@@ -83,6 +83,26 @@ export default function App() {
   return (
     <div className="app-shell">
       {toastMsg && <div className="toast">{toastMsg}</div>}
+      {me && !me.emailVerified && (
+        <div className="card stack" style={{ margin: '8px 16px 0', padding: '10px 14px' }}>
+          <div className="row-between">
+            <span>Verify your email to send sparring requests.</span>
+            <button
+              className="btn sm"
+              onClick={async () => {
+                try {
+                  await api.post('/auth/resend-verification');
+                  toast('Verification link sent (dev: check server log).');
+                } catch {
+                  toast('Failed to resend.');
+                }
+              }}
+            >
+              Resend
+            </button>
+          </div>
+        </div>
+      )}
       <Routes>
         <Route path="/login" element={<LoginPage onAuthed={refresh} />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />

@@ -10,6 +10,7 @@ export interface Fighter {
   isOrganizer: boolean;
   joinedAt: string;
   isAdmin?: boolean;
+  emailVerified?: boolean;
   /** Distance band only — exact coordinates/never raw km are exposed by the API. */
   distanceBand?: string;
   fighter: {

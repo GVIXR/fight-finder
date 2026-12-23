@@ -20,6 +20,7 @@ Versioning: 0.1.0 (MVP, initial public dev release).
   suspension blocks data routes (403), admin link in Profile.
 - **Email verification:** single-use 24 h tokens (`/auth/verify-email`, `/auth/resend-verification`),
   `/auth/me` exposes `emailVerified`, login page auto-verifies via `?verify=`, dev mailer logs links.
+- **Gating:** sparring requests require a verified email (403 `verify_email`); banner + resend in app.
 
 ## [0.1.0] — MVP
 

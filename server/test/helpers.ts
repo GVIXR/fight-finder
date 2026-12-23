@@ -22,6 +22,7 @@ export function makeHarness(): TestHarness {
     refreshTtlSec: 3600,
     minAgeYears: 18,
   });
+  (handle.app as unknown as { __db?: ReturnType<typeof createApp>['db'] }).__db = handle.db;
   return { app: handle.app, db: handle.db, close: () => handle.close() };
 }
 
@@ -43,6 +44,8 @@ export async function registerUser(
     .post('/api/v1/auth/register')
     .send({ email, password: PASSWORD, nickname, birthDate: opts.birthDate ?? '1995-01-01' });
   expectStatus(res, 201);
+  const db = (app as unknown as { __db?: ReturnType<typeof createApp>['db'] }).__db;
+  db?.prepare("UPDATE users SET email_verified_at = datetime('now') WHERE id = ?").run(res.body.user.id);
   return { token: res.body.accessToken, refreshToken: res.body.refreshToken, user: res.body.user };
 }
 
