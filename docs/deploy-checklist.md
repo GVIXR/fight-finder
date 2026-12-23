@@ -4,8 +4,9 @@ Target: satu origin (API + `web/dist`), SQLite di volume persistent, single repl
 HTTPS wajib (PWA install + secure context). Checklist ini untuk ops/self-host; butuh akun/izin
 host+dominan kamu (guа tidak punya akses eksternal).
 
-> Catatan jujur: mailer sekarang men-log link (dev/verifikasi/reset) ke stdout. Untuk produksi
-> harus ada email/SMTP provider yang terhubung; sampai itu link hanya di log server, bukan ke user.
+> Catatan jujur: mailer sekarang support SMTP lewat env (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`,
+> `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`). Kalau `SMTP_HOST` kosong, link di-log (dev). Untuk
+> produksi set `SMTP_HOST`+kredensial (dan domain auth SPF/DKIM/DMARC) supaya link sampai user.
 
 ## 0. Sebelum mulai (butuh keputusan/akun kamu)
 - [ ] Domain + DNS (A/AAAA ke host), HTTPS via reverse proxy (Caddy/nginx/TLS).
