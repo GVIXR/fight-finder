@@ -267,6 +267,7 @@ All RPCs are invoked by authenticated clients where user-scoped; `security invok
 |---|---|---|
 | `get_me` | Own profile + private fields/email/age/location | `auth.uid()`; security invoker or definer with own-row check; no bulk data |
 | `create_community` | Community + owner membership + notification | `auth.uid()` as owner; insert both rows in one transaction; validate adult? (community creation has no 18+ gate currently; preserve unless PO) |
+| `create_sparring_request` | Create request + notify | Caller = requester; not self; target exists; both email-verified/adult; no block either way; no duplicate pending; insert with 7-day expiry; atomic |
 | `join_community` / `leave_community` | Idempotent membership/leave; notify owner | Membership/role checks; owner-leave behavior needs a decision (current leaves `owner_id` dangling — propose transfer/delete) |
 | `accept_sparring_request` | Accept, create match, notify | Caller = addressee; status pending; not expired; both adult; not blocked; update request + insert match (unique request) + notification; row locks/transaction; one match |
 | `decline_sparring_request` | Addressee declines | Caller = addressee; pending; update status; optional notification (current does not notify) |
