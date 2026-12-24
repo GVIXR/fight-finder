@@ -2,6 +2,7 @@ import express, { type Express } from 'express';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { openDb, migrate, type DB } from './db/client.js';
+import { appCors } from './middleware/app-cors.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { rateLimit } from './middleware/rate-limit.js';
 import { requireAuth } from './middleware/require-auth.js';
@@ -62,6 +63,8 @@ export function createApp(opts: {
   });
   if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
   app.use(rateLimit({ name: 'global', windowMs: 60_000, max: 300 }));
+
+  app.use('/api/v1', appCors());
 
   app.get('/healthz', (_req, res) => {
     res.json({ ok: true });

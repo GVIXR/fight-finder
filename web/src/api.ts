@@ -77,8 +77,24 @@ export class ApiError extends Error {
   }
 }
 
+/** Empty on the web (same origin); the Android build sets it because its UI is served from the APK. */
+const API_BASE = String(import.meta.env.VITE_API_BASE ?? '').replace(/\/+$/, '');
+const REQUEST_TIMEOUT_MS = 15_000;
+
+async function apiFetch(path: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(`${API_BASE}/api/v1${path}`, { ...init, signal: controller.signal });
+  } catch {
+    throw new ApiError(0, 'network_error', 'Cannot reach the Fight Finder server. Check your connection and try again.');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function rawRequest(method: string, path: string, body?: unknown, token?: string): Promise<Response> {
-  return fetch(`/api/v1${path}`, {
+  return apiFetch(path, {
     method,
     headers: {
       'Content-Type': 'application/json',
@@ -91,7 +107,7 @@ async function rawRequest(method: string, path: string, body?: unknown, token?: 
 async function request<T>(method: string, path: string, body?: unknown, retry = true): Promise<T> {
   const res = await rawRequest(method, path, body, tokens.access ?? undefined);
   if (res.status === 401 && retry && tokens.refresh && tokens.userId) {
-    const refreshed = await fetch('/api/v1/auth/refresh', {
+    const refreshed = await apiFetch('/auth/refresh', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ userId: tokens.userId, refreshToken: tokens.refresh }),

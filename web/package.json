@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:android": "vite build --target es2019 --outDir ../android/app/src/main/assets/web --emptyOutDir",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

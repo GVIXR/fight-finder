@@ -11,6 +11,7 @@ import android.view.View;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -20,9 +21,17 @@ import android.widget.TextView;
 import android.content.Intent;
 import android.util.Log;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Collections;
+
 public class MainActivity extends Activity {
   private static final String TAG = "FightFinder";
   private static final long LOAD_TIMEOUT_MS = 20000L;
+  private static final long RENDER_CHECK_MS = 8000L;
+  /** Reserved by Google for in-app assets; never resolves to a real server. */
+  private static final String APP_HOST = "appassets.androidplatform.net";
 
   private WebView web;
   private ProgressBar progress;
@@ -35,6 +44,21 @@ public class MainActivity extends Activity {
   private final Runnable loadTimeout = () -> {
     if (!loadingDone) showError("Taking too long to load. Check your connection and tap Retry.");
   };
+
+  /** Catches a page that loaded but rendered nothing (e.g. a script failure). */
+  private final Runnable renderCheck = () -> web.evaluateJavascript(
+      "(function(){var r=document.getElementById('root');return !!(r&&r.childElementCount);})()",
+      rendered -> {
+        if (!"true".equals(rendered) && loadingDone) {
+          showError("The app could not be displayed. Update Android System WebView, then tap Retry.");
+        }
+      });
+
+  @Override
+  protected void onDestroy() {
+    mainHandler.removeCallbacksAndMessages(null);
+    super.onDestroy();
+  }
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -54,7 +78,7 @@ public class MainActivity extends Activity {
     settings.setAllowFileAccess(false);
     settings.setAllowContentAccess(false);
     settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-    settings.setSafeBrowsingEnabled(true);
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) settings.setSafeBrowsingEnabled(true);
     settings.setJavaScriptCanOpenWindowsAutomatically(false);
     settings.setSupportMultipleWindows(false);
     settings.setLoadsImagesAutomatically(true);
@@ -86,6 +110,8 @@ public class MainActivity extends Activity {
         loadingView.setVisibility(View.GONE);
         progress.setVisibility(View.GONE);
         progress.setProgress(100);
+        mainHandler.removeCallbacks(renderCheck);
+        mainHandler.postDelayed(renderCheck, RENDER_CHECK_MS);
       }
 
       @Override
@@ -101,6 +127,12 @@ public class MainActivity extends Activity {
       }
 
       @Override
+      public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+        Uri uri = request.getUrl();
+        return APP_HOST.equals(uri.getHost()) ? bundledResponse(uri) : null;
+      }
+
+      @Override
       public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
         return handleUrl(request.getUrl().toString());
       }
@@ -108,11 +140,7 @@ public class MainActivity extends Activity {
 
     enableImmersive();
 
-    String startUrl = BuildConfig.PWA_URL;
-    if (startUrl == null || startUrl.trim().isEmpty()) {
-      showError("App URL is not configured.");
-      return;
-    }
+    String startUrl = startUrl();
     currentUrl = startUrl;
     loadingView.setVisibility(View.VISIBLE);
     mainHandler.postDelayed(loadTimeout, LOAD_TIMEOUT_MS);
@@ -124,7 +152,7 @@ public class MainActivity extends Activity {
     String scheme = uri.getScheme();
     if (scheme == null) return true;
 
-    boolean sameHost = uri.getHost() != null && uri.getHost().equals(appHost());
+    boolean sameHost = uri.getHost() != null && uri.getHost().equals(APP_HOST);
     boolean https = "https".equalsIgnoreCase(scheme);
     boolean http = "http".equalsIgnoreCase(scheme);
 
@@ -145,9 +173,35 @@ public class MainActivity extends Activity {
     return true; // block file/content/other schemes
   }
 
-  private String appHost() {
-    Uri u = Uri.parse(BuildConfig.PWA_URL);
-    return u.getHost();
+  /** The UI shares the API's scheme so a debug http API is not blocked as mixed content. */
+  private static String startUrl() {
+    String scheme = BuildConfig.PWA_URL.startsWith("https://") ? "https" : "http";
+    return scheme + "://" + APP_HOST + "/";
+  }
+
+  /** Serves the React build from assets/web; unknown routes fall back to index.html (SPA). */
+  private WebResourceResponse bundledResponse(Uri uri) {
+    String path = uri.getPath() == null ? "" : uri.getPath().replaceFirst("^/+", "");
+    boolean isFile = path.substring(path.lastIndexOf('/') + 1).contains(".");
+    String file = isFile ? path : "index.html";
+    try {
+      InputStream body = getAssets().open("web/" + file);
+      return new WebResourceResponse(mimeType(file), "utf-8", body);
+    } catch (IOException e) {
+      Log.w(TAG, "Bundled file not found: " + file);
+      return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found",
+          Collections.<String, String>emptyMap(), new ByteArrayInputStream(new byte[0]));
+    }
+  }
+
+  private static String mimeType(String file) {
+    if (file.endsWith(".html")) return "text/html";
+    if (file.endsWith(".js")) return "text/javascript";
+    if (file.endsWith(".css")) return "text/css";
+    if (file.endsWith(".svg")) return "image/svg+xml";
+    if (file.endsWith(".png")) return "image/png";
+    if (file.endsWith(".webmanifest")) return "application/manifest+json";
+    return "application/octet-stream";
   }
 
   private void retry() {
@@ -158,7 +212,7 @@ public class MainActivity extends Activity {
     mainHandler.removeCallbacks(loadTimeout);
     mainHandler.postDelayed(loadTimeout, LOAD_TIMEOUT_MS);
     if (currentUrl != null) web.loadUrl(currentUrl);
-    else web.loadUrl(BuildConfig.PWA_URL);
+    else web.loadUrl(startUrl());
   }
 
   private void showError(String message) {
