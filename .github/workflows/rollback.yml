@@ -1,0 +1,48 @@
+name: Rollback
+
+# Manual rollback to a previous immutable image tag (e.g. ghcr.io/<owner>/<repo>:sha-<old-sha>).
+# Uses the same persistent volume and does not delete it. Requires SSH host secrets.
+# No third-party actions are used (plain ssh), so nothing to pin here.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rollback
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: 'Immutable image tag to roll back to (sha-<commit>)'
+        required: true
+        type: string
+      confirm:
+        description: 'Type "rollback" to confirm'
+        required: true
+        type: string
+
+jobs:
+  rollback:
+    if: github.event.inputs.confirm == 'rollback'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Redeploy previous image and health check
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_DOMAIN: ${{ secrets.SSH_DOMAIN }}
+          IMAGE: ${{ github.event.inputs.image }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/id_ed25519 "${SSH_USER}@${SSH_HOST}" \
+            "cd /opt/fight-finder && \
+             docker volume inspect fight-finder-data >/dev/null 2>&1 && echo 'volume OK' || echo 'WARNING: volume missing' ; \
+             IMAGE='$IMAGE' docker compose -f docker-compose.yml -f deploy/compose.image.yml pull && \
+             IMAGE='$IMAGE' docker compose -f docker-compose.yml -f deploy/compose.image.yml up -d && \
+             curl -fsS --resolve '${SSH_DOMAIN}:443:127.0.0.1' 'https://${SSH_DOMAIN}/healthz'"

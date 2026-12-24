@@ -4,16 +4,24 @@ name: Deploy
 # not persistent hosting: a reachable server (or credentials to provision one) is still
 # required. This workflow builds/pushes to ghcr.io and deploys over SSH when host secrets
 # exist; otherwise it skips (no paid provider, no silent provisioning).
+#
+# Deployments are serialized (concurrency: deploy) to avoid races. The image used for
+# deployment is the immutable sha-<commit> tag; :latest is a convenience tag only.
+# The persistent SQLite volume (fight-finder-data) is NEVER removed (no -v/prune here).
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
 
 on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
   workflow_dispatch:
-
-permissions:
-  contents: read
-  packages: write
 
 jobs:
   build-push:
@@ -22,19 +30,23 @@ jobs:
     outputs:
       image: ${{ steps.meta.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - id: meta
-        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}:sha-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
-      - uses: docker/login-action@v3
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}:sha-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "latest=ghcr.io/${GITHUB_REPOSITORY,,}:latest" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
           push: true
-          tags: ${{ steps.meta.outputs.image }}
+          tags: |
+            ${{ steps.meta.outputs.image }}
+            ${{ steps.meta.outputs.latest }}
 
   deploy:
     needs: build-push
@@ -54,4 +66,8 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
           ssh -i ~/.ssh/id_ed25519 "${SSH_USER}@${SSH_HOST}" \
-            "cd /opt/fight-finder && IMAGE='$IMAGE' docker compose -f docker-compose.yml -f deploy/compose.image.yml pull && IMAGE='$IMAGE' docker compose -f docker-compose.yml -f deploy/compose.image.yml up -d && curl -fsS --resolve '${SSH_DOMAIN}:443:127.0.0.1' 'https://${SSH_DOMAIN}/healthz'"
+            "cd /opt/fight-finder && \
+             docker volume inspect fight-finder-data >/dev/null 2>&1 && echo 'volume OK' || echo 'WARNING: volume missing (first deploy?)' ; \
+             IMAGE='$IMAGE' docker compose -f docker-compose.yml -f deploy/compose.image.yml pull && \
+             IMAGE='$IMAGE' docker compose -f docker-compose.yml -f deploy/compose.image.yml up -d && \
+             curl -fsS --resolve '${SSH_DOMAIN}:443:127.0.0.1' 'https://${SSH_DOMAIN}/healthz'"
