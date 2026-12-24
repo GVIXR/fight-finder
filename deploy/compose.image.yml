@@ -1,0 +1,4 @@
+services:
+  app:
+    image: ${IMAGE:?set IMAGE}
+    build: !reset null

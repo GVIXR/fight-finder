@@ -5,13 +5,20 @@ name: Android APK
 # for debug/emulator builds only). Optional secrets for a signed release:
 # KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
 
+permissions:
+  contents: read
+
 on:
+  pull_request:
   workflow_dispatch:
   push:
     tags: ['v*']
 
 jobs:
   build:
+    # Build the APK only when a PWA_URL is configured (validated below). PRs without a
+    # URL skip this job instead of failing; manual/tag runs still validate and fail fast.
+    if: github.event_name != 'pull_request' || vars.PWA_URL != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

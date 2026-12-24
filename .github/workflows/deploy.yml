@@ -1,0 +1,57 @@
+name: Deploy
+
+# Orchestrates deployment of the built image. GitHub Actions is the ORCHESTRATOR/CI-CD,
+# not persistent hosting: a reachable server (or credentials to provision one) is still
+# required. This workflow builds/pushes to ghcr.io and deploys over SSH when host secrets
+# exist; otherwise it skips (no paid provider, no silent provisioning).
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-push:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}:sha-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.image }}
+
+  deploy:
+    needs: build-push
+    if: ${{ secrets.SSH_HOST != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy over SSH and health check
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_DOMAIN: ${{ secrets.SSH_DOMAIN }}
+          IMAGE: ${{ needs.build-push.outputs.image }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/id_ed25519 "${SSH_USER}@${SSH_HOST}" \
+            "cd /opt/fight-finder && IMAGE='$IMAGE' docker compose -f docker-compose.yml -f deploy/compose.image.yml pull && IMAGE='$IMAGE' docker compose -f docker-compose.yml -f deploy/compose.image.yml up -d && curl -fsS --resolve '${SSH_DOMAIN}:443:127.0.0.1' 'https://${SSH_DOMAIN}/healthz'"
