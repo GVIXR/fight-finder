@@ -11,6 +11,8 @@ import xml.etree.ElementTree as ET
 APK, OUT = sys.argv[1], sys.argv[2]
 PKG = "com.gvixr.fightfinder"
 EMAIL, PASSWORD = "smoke@example.com", "smokepass12345"
+TABS = [("events", "Upcoming events"), ("match", "Best sparring partners"),
+        ("crew", "communities"), ("profile", "Public profile")]
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -58,6 +60,7 @@ def tap(match):
         hit = [n for n in nodes()[0] if match(n)]
         if hit:
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", hit[-1].get("bounds")))
+            print("tap", hit[-1].get("bounds"), repr(label(hit[-1])), flush=True)
             adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
             time.sleep(1.5)
             return
@@ -108,9 +111,10 @@ try:
     wait_for("Enter the ring", "3-login-screen")
     login()
     wait_for("Discover", "4-signed-in")
-    tap(lambda n: "events" in label(n))
-    time.sleep(3)
-    wait_for("Events", "5-events-tab")
+    # Each marker exists only on that page, never in the tab bar.
+    for i, (tab, marker) in enumerate(TABS, 5):
+        tap(lambda n: label(n).strip().endswith(tab))
+        wait_for(marker, f"{i}-{tab}-tab", timeout=20)
     print("ALL PASS")
 finally:
     with open(f"{OUT}/logcat.txt", "wb") as f:
