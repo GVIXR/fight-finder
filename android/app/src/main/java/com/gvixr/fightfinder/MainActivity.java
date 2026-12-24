@@ -29,6 +29,7 @@ import java.util.Collections;
 public class MainActivity extends Activity {
   private static final String TAG = "FightFinder";
   private static final long LOAD_TIMEOUT_MS = 20000L;
+  private static final int APP_BACKGROUND = 0xFF0B0C10;
   private static final long RENDER_CHECK_MS = 8000L;
   /** Reserved by Google for in-app assets; never resolves to a real server. */
   private static final String APP_HOST = "appassets.androidplatform.net";
@@ -72,6 +73,7 @@ public class MainActivity extends Activity {
     loadingView = findViewById(R.id.loading_view);
     ((Button) findViewById(R.id.retry_button)).setOnClickListener(v -> retry());
 
+    web.setBackgroundColor(APP_BACKGROUND);
     WebSettings settings = web.getSettings();
     settings.setJavaScriptEnabled(true);
     settings.setDomStorageEnabled(true);
@@ -138,7 +140,9 @@ public class MainActivity extends Activity {
       }
     });
 
-    enableImmersive();
+    // Keep the system bars: hiding them puts the bottom tabs in the navigation gesture area.
+    getWindow().setStatusBarColor(APP_BACKGROUND);
+    getWindow().setNavigationBarColor(APP_BACKGROUND);
 
     String startUrl = startUrl();
     currentUrl = startUrl;
@@ -222,16 +226,6 @@ public class MainActivity extends Activity {
     if (loadingView != null) loadingView.setVisibility(View.GONE);
     errorText.setText(message);
     errorView.setVisibility(View.VISIBLE);
-  }
-
-  private void enableImmersive() {
-    View decor = getWindow().getDecorView();
-    decor.setSystemUiVisibility(
-        View.SYSTEM_UI_FLAG_FULLSCREEN
-            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
   }
 
   @Override
