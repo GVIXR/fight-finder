@@ -9,6 +9,7 @@
 FROM node:22-bookworm-slim AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./
+COPY tsconfig.base.json ./
 COPY server/package.json server/
 COPY web/package.json web/
 RUN npm ci
