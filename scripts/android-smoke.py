@@ -12,7 +12,7 @@ APK, OUT = sys.argv[1], sys.argv[2]
 PKG = "com.gvixr.fightfinder"
 EMAIL, PASSWORD = os.environ.get("SMOKE_EMAIL", ""), os.environ.get("SMOKE_PASSWORD", "")
 TABS = [("events", "Upcoming events"), ("match", "Best sparring partners"),
-        ("crew", "communities"), ("profile", "Public profile")]
+        ("crew", "jakarta striking club"), ("profile", "Public profile")]
 os.makedirs(OUT, exist_ok=True)
 
 
