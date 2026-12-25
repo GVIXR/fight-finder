@@ -7,12 +7,13 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:android": "vite build --target es2019 --outDir ../android/app/src/main/assets/web --emptyOutDir",
+    "build:android": "vite build --mode android --target es2019 --outDir ../android/app/src/main/assets/web --emptyOutDir",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.28.1"
@@ -21,8 +22,8 @@
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",
-    "typescript": "^5.7.2",
     "eslint-plugin-react-hooks": "^5.0.0",
+    "typescript": "^5.7.2",
     "vite": "^6.0.7",
     "vitest": "^2.1.8"
   }

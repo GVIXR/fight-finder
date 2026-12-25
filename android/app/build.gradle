@@ -18,8 +18,8 @@ android {
     applicationId 'com.gvixr.fightfinder'
     minSdk 24
     targetSdk 34
-    versionCode 2
-    versionName '1.1.0'
+    versionCode 3
+    versionName '1.2.0'
     buildConfigField "String", "PWA_URL", "\"${pwaUrl}\""
   }
 
@@ -62,7 +62,7 @@ android {
 tasks.named('preBuild') {
   doFirst {
     if (!file('src/main/assets/web/index.html').exists()) {
-      throw new GradleException("Web UI missing. From the repo root run: VITE_API_BASE=${pwaUrl} npm run build:android -w web")
+      throw new GradleException("Web UI missing. From the repo root run: npm run build:android -w web")
     }
   }
 }

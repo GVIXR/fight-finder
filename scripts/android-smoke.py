@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Runtime check of the debug APK on a running emulator (used by CI).
 
-1. Backend off: the login screen must render, and login must show a readable error.
-2. Backend on: logging in must reach the signed-in app and tab navigation must work.
+1. The login screen renders and a wrong password shows Supabase's answer (backend reachable).
+2. With SMOKE_EMAIL/SMOKE_PASSWORD set: login reaches the signed-in app and every tab loads.
 Usage: android-smoke.py <apk> <output-dir>
 """
-import json, os, re, subprocess, sys, tempfile, time, urllib.request
+import os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 APK, OUT = sys.argv[1], sys.argv[2]
 PKG = "com.gvixr.fightfinder"
-EMAIL, PASSWORD = "smoke@example.com", "smokepass12345"
+EMAIL, PASSWORD = os.environ.get("SMOKE_EMAIL", ""), os.environ.get("SMOKE_PASSWORD", "")
 TABS = [("events", "Upcoming events"), ("match", "Best sparring partners"),
         ("crew", "communities"), ("profile", "Public profile")]
 os.makedirs(OUT, exist_ok=True)
@@ -74,42 +74,26 @@ def launch():
     adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
 
 
-def login():
-    for field, value in (("email", EMAIL), ("password", PASSWORD)):
+def login(email, password):
+    for field, value in (("email", email), ("password", password)):
         tap(lambda n: n.get("resource-id", "").split("/")[-1] == field)
         adb("shell", "input", "text", value)
     adb("shell", "input", "keyevent", "66")
 
 
-def start_server():
-    env = {**os.environ, "PORT": "8080", "FIGHT_FINDER_DB": tempfile.mkdtemp() + "/smoke.db"}
-    log = open(f"{OUT}/server.log", "w")
-    proc = subprocess.Popen(["node", "server/dist/index.js"], env=env, stdout=log, stderr=log)
-    for _ in range(30):
-        try:
-            urllib.request.urlopen("http://127.0.0.1:8080/healthz", timeout=2)
-            break
-        except OSError:
-            time.sleep(1)
-    body = {"email": EMAIL, "password": PASSWORD, "nickname": "smoketest", "birthDate": "1990-01-01"}
-    urllib.request.urlopen(urllib.request.Request(
-        "http://127.0.0.1:8080/api/v1/auth/register",
-        json.dumps(body).encode(), {"Content-Type": "application/json"}), timeout=10)
-    return proc
-
-
-server = None
 try:
     adb("install", "-r", APK)
     launch()
-    wait_for("Enter the ring", "1-login-screen-no-server")
-    login()
-    wait_for("Cannot reach the Fight Finder server", "2-login-error-no-server")
+    wait_for("Enter the ring", "1-login-screen")
+    login("nobody@example.com", "wrong-password-1")
+    wait_for("Invalid login credentials", "2-wrong-password")
+    if not EMAIL:
+        print("PASS (login test skipped: no SMOKE_EMAIL)")
+        sys.exit(0)
 
-    server = start_server()
     launch()
     wait_for("Enter the ring", "3-login-screen")
-    login()
+    login(EMAIL, PASSWORD)
     wait_for("Discover", "4-signed-in")
     # Each marker exists only on that page, never in the tab bar.
     for i, (tab, marker) in enumerate(TABS, 5):
@@ -119,5 +103,3 @@ try:
 finally:
     with open(f"{OUT}/logcat.txt", "wb") as f:
         f.write(adb("logcat", "-d", check=False))
-    if server:
-        server.terminate()

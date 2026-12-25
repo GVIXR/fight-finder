@@ -17,7 +17,7 @@ login and all data need the backend. It is an installable APK
 
 ```bash
 # bundle the UI first (required; Gradle fails without it)
-VITE_API_BASE=http://10.0.2.2:8080 npm run build:android -w web
+npm run build:android -w web
 cd android
 # debug (dev/emulator URL)
 gradle -PpwaUrl=http://10.0.2.2:8080 assembleDebug
@@ -58,22 +58,16 @@ release, and uploads artifacts. Release builds refuse non-`https` URLs.
    Android refuses to overlay. For a signed release, keep the keystore backed up.
 4. The app opens directly into Fight Finder (in-app WebView), not a browser tab.
 
-## Validation status
+## Backend
 
-- Verified on a GitHub Actions emulator (API 30, run 51648662858): login screen without a
-  backend, readable error when the backend is unreachable, login with a backend, and the
-  Discover, Events, Match, Crew and Profile tabs.
-- Not verified: physical devices, a signed release build, a public HTTPS backend.
+The app talks to Supabase (Auth + the `api` database function; see `supabase/migrations`).
+`PWA_URL` is the Supabase project URL. The Express server is kept only as a rollback source.
 
-## White screen: causes and fix
-
-- `activity_main.xml` was a vertical `LinearLayout`; the `match_parent` WebView pushed the
-  loading and error views off screen, so any load failure looked blank. It is now a
-  `FrameLayout` with the views on top.
-- The UI was loaded from `10.0.2.2`, which only exists on an emulator. It is now in the APK.
-- A page that loads but renders nothing now shows an error with Retry.
-- A physical device still cannot log in with a `10.0.2.2` build: set `PWA_URL` to a reachable
-  backend and rebuild.
+- Apply schema changes: `DATABASE_URL=<session pooler url> python3 scripts/supabase-apply.py`
+- Backend check: `scripts/supabase-smoke.py` (needs `DATABASE_URL`)
+- Legacy test data was copied with `scripts/supabase-import.py`; those profiles have no login.
+- Not available yet: completing a password reset (needs a hosted reset page) and reliable
+  e-mail delivery (needs custom SMTP in Supabase).
 
 ## Security notes
 

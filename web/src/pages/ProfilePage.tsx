@@ -110,7 +110,7 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
   }
 
   async function signOut() {
-    api.logout();
+    await api.logout();
     navigate('/login', { replace: true });
   }
 
@@ -128,7 +128,7 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
     setDeleteBusy(true);
     try {
       await api.delete('/auth/account', { password: deletePassword });
-      api.logout();
+      await api.logout();
       toast('Account deleted.');
       navigate('/login', { replace: true });
     } catch (err) {

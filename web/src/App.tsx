@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { api, tokens, type Fighter } from './api';
+import { api, type Fighter } from './api';
 import LoginPage from './pages/LoginPage';
 import DiscoverPage from './pages/DiscoverPage';
 import FighterPage from './pages/FighterPage';
@@ -49,7 +49,7 @@ export default function App() {
   const toastMsg = useToast();
 
   const refresh = useCallback(async () => {
-    if (!tokens.access) {
+    if (!(await api.hasSession())) {
       setMe(null);
       return;
     }
@@ -94,7 +94,7 @@ export default function App() {
                 setResendMsg('Sending...');
                 try {
                   await api.post('/auth/resend-verification');
-                  setResendMsg('Link sent (dev: check server log).');
+                  setResendMsg('Verification e-mail sent (check spam).');
                 } catch {
                   setResendMsg('Failed to resend.');
                 }

@@ -1,9 +1,7 @@
 name: Android APK
 
-# Builds the Fight Finder Android APK. The React UI is bundled inside the APK; PWA_URL is
-# the backend the app talks to.
-# Required repo variable: PWA_URL (public HTTPS URL; http://10.0.2.2:8080 is accepted
-# for debug/emulator builds only). Optional secrets for a signed release:
+# Builds the Fight Finder Android APK. The React UI is bundled inside the APK and talks to
+# Supabase. Required repo variable: PWA_URL (the Supabase project URL, https). Optional secrets for a signed release:
 # KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
 #
 # All third-party actions are SHA-pinned (comments show the tag).
@@ -19,6 +17,11 @@ concurrency:
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      smoke_email:
+        description: Throwaway Supabase account for the emulator login test (optional)
+      smoke_password:
+        description: Its password (visible in logs; delete the account afterwards)
   push:
     tags: ['v*']
 
@@ -58,8 +61,6 @@ jobs:
           cache: npm
 
       - name: Build web UI into the APK assets
-        env:
-          VITE_API_BASE: ${{ vars.PWA_URL }}
         run: |
           npm ci
           npm run build:android -w web
@@ -122,20 +123,13 @@ jobs:
             android/app/build/outputs/apk/release/*.apk
 
   emulator-smoke:
-    # Tests the exact APK produced by the build job. The backend runs on this runner, which
-    # the emulator reaches as 10.0.2.2, so this only applies to the loopback debug build.
+    # Tests the exact APK produced by the build job against the real Supabase project.
     needs: build
-    if: github.event_name == 'workflow_dispatch' && vars.PWA_URL == 'http://10.0.2.2:8080'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: '22'
-          cache: npm
-      - name: Build backend
-        run: npm ci && npm run build -w server
       - name: Download the built APK
         env:
           GH_TOKEN: ${{ github.token }}
@@ -146,6 +140,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Run the app on an emulator
+        env:
+          SMOKE_EMAIL: ${{ inputs.smoke_email }}
+          SMOKE_PASSWORD: ${{ inputs.smoke_password }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 30
