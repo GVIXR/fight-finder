@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, type Fighter } from '../api';
 import { DAYS } from '../format';
 import { toast } from '../App';
+import { PunchLoader, ThemeButton } from '../fx';
 
 interface AvailabilitySlot {
   day: number;
@@ -60,6 +61,7 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
   );
   const [slots, setSlots] = useState<AvailabilitySlot[]>(f?.availability ?? []);
   const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<'card' | 'edit' | 'settings'>(f?.primaryDiscipline ? 'card' : 'edit');
 
   async function savePublic(e: FormEvent) {
     e.preventDefault();
@@ -138,53 +140,88 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
     }
   }
 
+  const stats = me.fighter;
+  const done = [
+    me.bio, me.city, stats?.primaryDiscipline, stats?.weightKg, stats?.heightCm, stats?.availability.length,
+    stats?.preferredStyles.length, stats?.trainingTypes.length,
+  ];
+  const percent = Math.round((100 * done.filter(Boolean).length) / done.length);
+  const stickers = [
+    { icon: '✅', label: 'Verified', on: me.emailVerified },
+    { icon: '🥊', label: 'Open to spar', on: stats?.lookingForSparring && !!stats.primaryDiscipline },
+    { icon: '🗓️', label: 'Scheduled', on: !!stats?.availability.length },
+    { icon: '🏆', label: 'Organizer', on: me.isOrganizer },
+  ];
+
   return (
     <div className="page">
-      <div className="app-bar" style={{ position: 'static', margin: '0 -16px', padding: '12px 16px' }}>
-        <div className="brand">PROFILE</div>
-        <span className="badge">{me.isOrganizer ? 'Organizer' : 'Member'}</span>
+      {(busy || deleteBusy) && (
+        <div className="modal-backdrop" style={{ alignItems: 'center' }}>
+          <PunchLoader label="Saving…" />
+        </div>
+      )}
+      <div className="topbar">
+        <div className="brand">My <em>corner</em></div>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <ThemeButton />
+          <button className="btn sm" onClick={signOut}>Log out</button>
+        </div>
       </div>
 
-      <div className="card">
-        <div className="row-between">
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+      <div className="chip-row mb8">
+        {([['card', 'Fighter card'], ['edit', 'Edit'], ['settings', 'Settings']] as const).map(([key, label]) => (
+          <button key={key} className={`chip${view === key ? ' on' : ''}`} onClick={() => setView(key)}>{label}</button>
+        ))}
+      </div>
+
+      {view === 'card' && (
+        <>
+          <div className="card fcard">
             <div className="avatar lg">{me.nickname.slice(0, 2)}</div>
-            <div>
-              <div className="card-title">{me.nickname}</div>
-              <div className="card-sub">
-                {me.city || '—'}
-                {me.fighter ? ` · ${me.fighter.primaryDiscipline || 'no discipline'}` : ''}
-              </div>
+            <div className="name">{me.nickname}</div>
+            <div className="card-sub">{[me.city, me.country].filter(Boolean).join(', ') || 'Location not set'}</div>
+            <div className="chip-row" style={{ justifyContent: 'center' }}>
+              <span className="badge accent">{stats?.primaryDiscipline || 'No discipline'}</span>
+              <span className="badge">{stats?.skillLevel ?? 'beginner'}</span>
+              {stats?.weightClass && <span className="badge">{stats.weightClass}</span>}
+            </div>
+            <div className="tape">
+              <div><b>{stats?.weightKg ?? '—'}</b>KG</div>
+              <div><b>{stats?.heightCm ?? '—'}</b>CM</div>
+              <div><b>{stats?.experienceYears ?? 0}</b>YEARS</div>
+            </div>
+            {me.bio && <p style={{ margin: '0 0 4px' }}>“{me.bio}”</p>}
+          </div>
+
+          <div className="card">
+            <div className="row-between mb8">
+              <h2 className="section-title">Public profile</h2>
+              <span className="badge warn">{percent}% complete</span>
+            </div>
+            <div className="xp"><i style={{ width: `${percent}%` }} /></div>
+            {percent < 100 && (
+              <button className="btn primary sm mt16" onClick={() => setView('edit')}>Power up your card →</button>
+            )}
+          </div>
+
+          <div className="card">
+            <h2 className="section-title">Badges</h2>
+            <div className="stickers">
+              {stickers.map((b) => (
+                <div key={b.label} className={`sticker${b.on ? '' : ' off'}`}>
+                  <span>{b.icon}</span>
+                  {b.label}
+                </div>
+              ))}
             </div>
           </div>
-          <button className="btn ghost sm" onClick={signOut}>Log out</button>
-        </div>
-        <div className="faint mt8">
-          {me.fighter?.lookingForSparring ? 'Open to sparring' : 'Not looking for sparring'}
-        </div>
-      </div>
-
-      {me.isAdmin && (
-        <button className="btn ghost block" onClick={() => navigate('/admin')} style={{ marginTop: 12 }}>
-          Moderation queue
-        </button>
+          <button className="btn block" onClick={() => navigate('/timer')}>⏱ Start a round timer</button>
+        </>
       )}
 
-      <form className="card stack" onSubmit={(e) => { e.preventDefault(); void deleteAccount(); }} style={{ marginTop: 12, borderColor: 'rgba(255,90,90,0.5)' }}>
-        <h2 className="section-title" style={{ margin: 0 }}>Delete account</h2>
-        <p className="faint">
-          Permanent: removes your account, messages, requests and communities you own (ownership passes to the oldest member or the community is removed). This cannot be undone.
-        </p>
-        {deleteError && <p className="safety-note">{deleteError}</p>}
-        <label htmlFor="delete-password">Your password</label>
-        <input id="delete-password" className="input" type="password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} required />
-        <label>
-          <input type="checkbox" checked={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.checked)} /> I understand this is permanent.
-        </label>
-        <button className="btn danger block" disabled={deleteBusy}>{deleteBusy ? '…' : 'Delete my account'}</button>
-      </form>
-
-      <form className="card stack" onSubmit={savePublic} style={{ marginTop: 12 }}>
+      {view === 'edit' && (
+        <>
+      <form className="card stack" onSubmit={savePublic}>
         <h2 className="section-title" style={{ margin: 0 }}>Public profile</h2>
         <div className="form-grid">
           <div className="field">
@@ -203,15 +240,15 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
             <label htmlFor="p-country">Country</label>
             <input id="p-country" className="input" value={publicForm.country} onChange={(e) => setPublicForm({ ...publicForm, country: e.target.value })} />
           </div>
-          <div className="field" style={{ gridColumn: '1 / -1' }}>
+          <div className="field wide">
             <label htmlFor="p-bio">Bio</label>
             <textarea id="p-bio" className="input" rows={3} value={publicForm.bio} onChange={(e) => setPublicForm({ ...publicForm, bio: e.target.value })} />
           </div>
         </div>
-        <button className="btn primary sm" disabled={busy}>Simpan</button>
+        <button className="btn primary block" disabled={busy}>Save</button>
       </form>
 
-      <form className="card stack" onSubmit={saveProfile} style={{ marginTop: 12 }}>
+      <form className="card stack" onSubmit={saveProfile}>
         <h2 className="section-title" style={{ margin: 0 }}>Fighter profile</h2>
         <div className="form-grid">
           <div className="field">
@@ -246,7 +283,7 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
             <label htmlFor="f-styles">Preferred styles (comma)</label>
             <input id="f-styles" className="input" value={profile.preferredStyles.join(', ')} onChange={(e) => update('preferredStyles', splitList(e.target.value))} />
           </div>
-          <div className="field">
+          <div className="field wide">
             <label htmlFor="f-train">Training types</label>
             <div className="chip-row">
               {['sparring', 'drilling', 'padwork', 'conditioning', 'competition'].map((t) => (
@@ -268,14 +305,14 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
               ))}
             </div>
           </div>
-          <div className="field" style={{ gridColumn: '1 / -1' }}>
+          <div className="field wide">
             <label htmlFor="f-safety">Safety notes (optional, shown to invited fighters)</label>
             <textarea id="f-safety" className="input" rows={2} value={profile.aboutSafety} onChange={(e) => update('aboutSafety', e.target.value)} />
           </div>
         </div>
 
         <label className="row-between">
-          <span className="faint">Open to sparring</span>
+          <span>Open to sparring</span>
           <input type="checkbox" checked={profile.lookingForSparring} onChange={(e) => update('lookingForSparring', e.target.checked)} />
         </label>
 
@@ -283,10 +320,9 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
           <label>Session availability (day + time)</label>
           <div className="stack" style={{ gap: 6 }}>
             {slots.map((s, i) => (
-              <div key={i} className="row-between" style={{ gap: 8 }}>
+              <div key={i} className="slot">
                 <select
                   className="input"
-                  style={{ maxWidth: 120 }}
                   value={s.day}
                   onChange={(e) =>
                     setSlots((prev) => prev.map((x, j) => (j === i ? { ...x, day: Number(e.target.value) } : x)))
@@ -296,8 +332,8 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
                     <option key={d} value={idx + 1}>{d}</option>
                   ))}
                 </select>
-                <input className="input" placeholder="from" value={s.from} onChange={(e) => setSlots((prev) => prev.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} />
-                <input className="input" placeholder="to" value={s.to} onChange={(e) => setSlots((prev) => prev.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))} />
+                <input className="input" type="time" aria-label="from" required value={s.from} onChange={(e) => setSlots((prev) => prev.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} />
+                <input className="input" type="time" aria-label="to" required value={s.to} onChange={(e) => setSlots((prev) => prev.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))} />
                 <button type="button" className="btn danger sm" onClick={() => setSlots((prev) => prev.filter((_, j) => j !== i))}>✕</button>
               </div>
             ))}
@@ -311,13 +347,36 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
           </div>
         </div>
 
-        <button className="btn primary sm" disabled={busy}>Save fighter profile</button>
+        <button className="btn primary block" disabled={busy}>Save fighter profile</button>
       </form>
 
-      <p className="faint mt16">
-        Public profiles are visible to any logged-in user. API credentials are stored in this
-      browser's localStorage — use a device you trust and log out on shared machines.
-      </p>
+        </>
+      )}
+
+      {view === 'settings' && (
+        <>
+          {me.isAdmin && (
+            <button className="btn block mb8" onClick={() => navigate('/admin')}>Moderation queue</button>
+          )}
+      <form className="card stack" onSubmit={(e) => { e.preventDefault(); void deleteAccount(); }}>
+        <h2 className="section-title" style={{ margin: 0 }}>Delete account</h2>
+        <p className="faint">
+          Permanent: removes your account, messages, requests and communities you own (ownership passes to the oldest member or the community is removed). This cannot be undone.
+        </p>
+        {deleteError && <p className="safety-note">{deleteError}</p>}
+        <label htmlFor="delete-password">Your password</label>
+        <input id="delete-password" className="input" type="password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} required />
+        <label>
+          <input type="checkbox" checked={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.checked)} /> I understand this is permanent.
+        </label>
+        <button className="btn danger block" disabled={deleteBusy}>{deleteBusy ? '…' : 'Delete my account'}</button>
+      </form>
+
+          <p className="faint">
+            Public profiles are visible to any logged-in user. You stay signed in on this device — log out on shared phones.
+          </p>
+        </>
+      )}
     </div>
   );
 }

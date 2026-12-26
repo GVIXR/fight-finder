@@ -29,7 +29,8 @@ import java.util.Collections;
 public class MainActivity extends Activity {
   private static final String TAG = "FightFinder";
   private static final long LOAD_TIMEOUT_MS = 20000L;
-  private static final int APP_BACKGROUND = 0xFF0B0C10;
+  private static final int APP_BACKGROUND = 0xFFB91D12;
+  private static final int APP_BACKGROUND_DARK = 0xFF2A0D10;
   private static final long RENDER_CHECK_MS = 8000L;
   /** Reserved by Google for in-app assets; never resolves to a real server. */
   private static final String APP_HOST = "appassets.androidplatform.net";
@@ -55,6 +56,18 @@ public class MainActivity extends Activity {
         }
       });
 
+  private final class Shell {
+    @android.webkit.JavascriptInterface
+    public void setDark(boolean dark) {
+      runOnUiThread(() -> {
+        int color = dark ? APP_BACKGROUND_DARK : APP_BACKGROUND;
+        web.setBackgroundColor(color);
+        getWindow().setStatusBarColor(color);
+        getWindow().setNavigationBarColor(color);
+      });
+    }
+  }
+
   @Override
   protected void onDestroy() {
     mainHandler.removeCallbacksAndMessages(null);
@@ -74,6 +87,8 @@ public class MainActivity extends Activity {
     ((Button) findViewById(R.id.retry_button)).setOnClickListener(v -> retry());
 
     web.setBackgroundColor(APP_BACKGROUND);
+    // Only the bundled UI loads in this WebView (other links open in the browser).
+    web.addJavascriptInterface(new Shell(), "AndroidShell");
     WebSettings settings = web.getSettings();
     settings.setJavaScriptEnabled(true);
     settings.setDomStorageEnabled(true);

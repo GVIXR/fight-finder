@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Fighter, MatchScore } from './api';
+import { PunchLoader } from './fx';
 import { fmtAvailability, fmtDistance, SKILL_LABEL } from './format';
 
 export function Avatar({ nickname, size }: { nickname: string; size?: 'md' | 'lg' }) {
@@ -11,7 +12,7 @@ export function Avatar({ nickname, size }: { nickname: string; size?: 'md' | 'lg
 }
 
 export function ScoreRing({ score }: { score: MatchScore }) {
-  const color = score.total >= 60 ? 'var(--accent)' : score.total >= 35 ? 'var(--warn)' : 'var(--text-faint)';
+  const color = score.total >= 60 ? 'var(--red)' : score.total >= 35 ? 'var(--warn)' : 'var(--text-faint)';
   return (
     <div className="score-ring" style={{ ['--pct' as string]: score.total, color }}>
       {score.total}
@@ -92,5 +93,5 @@ export function Empty({ icon, children }: { icon: string; children: ReactNode })
 }
 
 export function Loading() {
-  return <div className="loading">Loading…</div>;
+  return <PunchLoader label="Loading…" />;
 }

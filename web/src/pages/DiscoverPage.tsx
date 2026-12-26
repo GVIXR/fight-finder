@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Icon, ThemeButton } from '../fx';
 import { api, type Fighter } from '../api';
 import { SKILL_LABEL } from '../format';
 import { Empty, FighterCard, Loading } from '../components';
@@ -51,7 +52,12 @@ export default function DiscoverPage({ me }: { me: Me }) {
         <div className="brand">
           FIGHT<em>FINDER</em>
         </div>
-        <span className="badge accent">Discover</span>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <ThemeButton />
+          <button className="btn sm primary" onClick={() => navigate('/timer')}>
+            <Icon name="timer" /> Timer
+          </button>
+        </div>
       </div>
 
       <input
@@ -62,7 +68,7 @@ export default function DiscoverPage({ me }: { me: Me }) {
         aria-label="Search fighters"
       />
 
-      <div className="chip-row" role="group" aria-label="Discipline filter">
+      <div className="chip-row scroll" role="group" aria-label="Discipline filter">
         {DISCIPLINES.map((d) => (
           <button
             key={d}
@@ -73,7 +79,7 @@ export default function DiscoverPage({ me }: { me: Me }) {
           </button>
         ))}
       </div>
-      <div className="chip-row">
+      <div className="chip-row scroll">
         {['beginner', 'intermediate', 'advanced', 'pro'].map((s) => (
           <button key={s} className={`chip${skill === s ? ' on' : ''}`} onClick={() => setSkill(skill === s ? null : s)}>
             {SKILL_LABEL[s]}

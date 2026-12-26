@@ -99,6 +99,11 @@ try:
     for i, (tab, marker) in enumerate(TABS, 5):
         tap(lambda n: label(n).strip().endswith(tab))
         wait_for(marker, f"{i}-{tab}-tab", timeout=20)
+    # Theme switch (the profile tab is open): toggle to dark and check another screen.
+    tap(lambda n: "switch to dark mode" in label(n))
+    wait_for("switch to light mode", "9-profile-dark", timeout=20)
+    tap(lambda n: label(n).strip().endswith("discover"))
+    wait_for("fighters", "10-discover-dark", timeout=30)
     print("ALL PASS")
 finally:
     with open(f"{OUT}/logcat.txt", "wb") as f:

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { toast } from '../App';
+import { HeroArt, PunchLoader, ThemeButton } from '../fx';
 
 export default function LoginPage({ onAuthed }: { onAuthed: () => Promise<void> }) {
   const navigate = useNavigate();
@@ -62,13 +63,20 @@ export default function LoginPage({ onAuthed }: { onAuthed: () => Promise<void> 
   }
 
   return (
-    <div>
+    <div className="auth-screen">
+      <ThemeButton />
+      {busy && (
+        <div className="modal-backdrop" style={{ alignItems: 'center' }}>
+          <PunchLoader label={mode === 'login' ? 'Entering the ring…' : 'Creating your fighter…'} />
+        </div>
+      )}
       <div className="hero">
         <div className="logo">
           FIGHT<br />
           <em>FINDER</em>
         </div>
-        <p>Find sparring partners, crews and events near you. Built around consent, safety and fair matching.</p>
+        <HeroArt />
+        <p>Find sparring partners, crews and events near you. Fair matches, mutual consent.</p>
       </div>
       <div className="auth-wrap">
         <form onSubmit={submit}>
@@ -137,18 +145,18 @@ export default function LoginPage({ onAuthed }: { onAuthed: () => Promise<void> 
         </form>
         <div className="auth-toggle">
           {mode === 'login' ? (
-            <>New here? <button onClick={() => setMode('register')}>Create an account</button></>
+            <>New here? <button className="link" onClick={() => setMode('register')}>Create an account</button></>
           ) : (
-            <>Already registered? <button onClick={() => setMode('login')}>Log in</button></>
+            <>Already registered? <button className="link" onClick={() => setMode('login')}>Log in</button></>
           )}
         </div>
-        <p className="faint" style={{ marginTop: 16, textAlign: 'center' }}>
+        <p className="muted" style={{ marginTop: 14, textAlign: 'center', fontSize: 12 }}>
           Fight Finder is 18+. Sparring requires mutual consent and clear rules — no exceptions.
         </p>
         <div className="row" style={{ justifyContent: 'center', gap: 16, marginTop: 8 }}>
-          <button type="button" style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer' }} onClick={() => navigate('/forgot-password')}>Forgot password?</button>
-          <button type="button" style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer' }} onClick={() => navigate('/terms')}>Terms</button>
-          <button type="button" style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer' }} onClick={() => navigate('/privacy')}>Privacy</button>
+          <button type="button" className="link" onClick={() => navigate('/forgot-password')}>Forgot password?</button>
+          <button type="button" className="link" onClick={() => navigate('/terms')}>Terms</button>
+          <button type="button" className="link" onClick={() => navigate('/privacy')}>Privacy</button>
         </div>
       </div>
     </div>

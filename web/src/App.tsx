@@ -17,6 +17,16 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import TermsPage from './pages/TermsPage';
 import PrivacyPage from './pages/PrivacyPage';
+import TimerPage from './pages/TimerPage';
+import { Icon, PunchLoader } from './fx';
+
+const TABS = [
+  ['/', 'discover', 'Discover'],
+  ['/match', 'match', 'Match'],
+  ['/communities', 'crew', 'Crew'],
+  ['/events', 'events', 'Events'],
+  ['/profile', 'profile', 'Profile'],
+] as const;
 
 /** Global toast: dispatch a CustomEvent; pages/toast helper read it. */
 export function toast(msg: string) {
@@ -62,16 +72,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    refresh().finally(() => setChecked(true));
+    // Keep the punch animation on screen long enough to be seen.
+    const minimum = new Promise((done) => setTimeout(done, 1500));
+    Promise.all([refresh().catch(() => {}), minimum]).finally(() => setChecked(true));
   }, [refresh]);
 
-  if (!checked) {
-    return (
-      <div className="loading" style={{ paddingTop: '40vh' }}>
-        Loading…
-      </div>
-    );
-  }
+  if (!checked) return <PunchLoader full />;
 
   if (!me && !['/login', '/forgot-password', '/reset-password', '/terms', '/privacy'].includes(location.pathname)) {
     return <Navigate to="/login" replace />;
@@ -87,7 +93,7 @@ export default function App() {
       {me && !me.emailVerified && (
         <div className="card stack" style={{ margin: '8px 16px 0', padding: '10px 14px' }}>
           <div className="row-between">
-            <span>Verify your email to send sparring requests.</span>
+            <span>📩 Verify your email to send sparring requests.</span>
             <button
               className="btn sm"
               onClick={async () => {
@@ -125,52 +131,19 @@ export default function App() {
             <Route path="/chat/:partnerId" element={<ChatPage me={me} />} />
             <Route path="/profile" element={<ProfilePage me={me} onChanged={refresh} />} />
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="/timer" element={<TimerPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </>
         )}
       </Routes>
       {showTabs && (
         <nav className="tab-bar">
-          <NavLink to="/" end>
-            {({ isActive }) => (
-              <>
-                <span className="tab-icon">{isActive ? '◉' : '○'}</span>
-                Discover
-              </>
-            )}
-          </NavLink>
-          <NavLink to="/match">
-            {({ isActive }) => (
-              <>
-                <span className="tab-icon">{isActive ? '🎯' : '⌖'}</span>
-                Match
-              </>
-            )}
-          </NavLink>
-          <NavLink to="/communities">
-            {({ isActive }) => (
-              <>
-                <span className="tab-icon">{isActive ? '👥' : '☰'}</span>
-                Crew
-              </>
-            )}
-          </NavLink>
-          <NavLink to="/events">
-            {({ isActive }) => (
-              <>
-                <span className="tab-icon">{isActive ? '🏆' : '🏁'}</span>
-                Events
-              </>
-            )}
-          </NavLink>
-          <NavLink to="/profile">
-            {({ isActive }) => (
-              <>
-                <span className="tab-icon">{isActive ? '⚡' : '·'}</span>
-                Profile
-              </>
-            )}
-          </NavLink>
+          {TABS.map(([to, icon, label]) => (
+            <NavLink key={to} to={to} end={to === '/'}>
+              <Icon name={icon} />
+              {label}
+            </NavLink>
+          ))}
         </nav>
       )}
     </div>

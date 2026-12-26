@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, type Fighter, type MatchScore } from '../api';
 import { Empty, FighterCard, Loading } from '../components';
@@ -43,6 +43,10 @@ export default function MatchPage({ me }: { me: Fighter }) {
   const [outbox, setOutbox] = useState<SparringRequest[]>([]);
   const [matches, setMatches] = useState<SparringMatch[]>([]);
   const [outboxShown, setOutboxShown] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [drag, setDrag] = useState(0);
+  const startX = useRef<number | null>(null);
+  const moved = useRef(false);
 
   useEffect(() => {
     api.get<{ candidates: Candidate[]; needsProfile?: boolean }>('/matching/candidates?limit=25').then((d) => {
@@ -98,22 +102,52 @@ export default function MatchPage({ me }: { me: Fighter }) {
               Set your fighter profile to unlock matching.
             </Empty>
           ) : (
-            candidates.map(({ fighter, score }) => (
-              <div key={fighter.id}>
-                <FighterCard
-                  fighter={fighter}
-                  score={score}
-                  onClick={() => navigate(`/fighter/${fighter.id}`)}
-                  footer={
-                    score.flags.length > 0 && (
-                      <div className="faint">
-                        ⚠ {score.flags.map((fl) => FLAG_LABEL[fl] ?? fl).join(' · ')}
-                      </div>
-                    )
-                  }
-                />
-              </div>
-            ))
+            (() => {
+              const { fighter, score } = candidates[index % candidates.length]!;
+              const skip = () => { setIndex(index + 1); setDrag(0); };
+              const open = () => navigate(`/fighter/${fighter.id}`);
+              return (
+                <>
+                  <div
+                    key={fighter.id}
+                    className="deck"
+                    style={{ transform: `translateX(${drag}px) rotate(${drag / 18}deg)`, transition: startX.current == null ? 'transform 0.25s' : 'none' }}
+                    onPointerDown={(e) => { startX.current = e.clientX; moved.current = false; }}
+                    onPointerMove={(e) => {
+                      if (startX.current == null) return;
+                      const dx = e.clientX - startX.current;
+                      if (Math.abs(dx) > 8) moved.current = true;
+                      setDrag(dx);
+                    }}
+                    onPointerUp={() => {
+                      startX.current = null;
+                      if (drag > 90) open();
+                      else if (drag < -90) skip();
+                      else setDrag(0);
+                    }}
+                    onPointerCancel={() => { startX.current = null; setDrag(0); }}
+                  >
+                    <FighterCard
+                      fighter={fighter}
+                      score={score}
+                      onClick={() => { if (!moved.current) open(); }}
+                      footer={
+                        score.flags.length > 0 && (
+                          <div className="faint">⚠ {score.flags.map((fl) => FLAG_LABEL[fl] ?? fl).join(' · ')}</div>
+                        )
+                      }
+                    />
+                  </div>
+                  <div className="split">
+                    <button className="btn block" onClick={skip}>← Skip</button>
+                    <button className="btn primary block" onClick={open}>Challenge 🥊</button>
+                  </div>
+                  <p className="faint mt8" style={{ textAlign: 'center' }}>
+                    {(index % candidates.length) + 1} of {candidates.length} · swipe left to skip, right to challenge
+                  </p>
+                </>
+              );
+            })()
           )}
           <p className="faint mt8">
             Scores weigh discipline (35%), skill parity (25%), weight safety (20%), distance (12%) and schedule overlap (8%).
