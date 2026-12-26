@@ -11,5 +11,7 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+    // Fonts are inlined into the CSS: the Android WebView did not load them as separate files.
+    assetsInlineLimit: 40_000,
   },
 });

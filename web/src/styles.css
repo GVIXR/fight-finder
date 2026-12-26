@@ -38,6 +38,8 @@
   --drop: 4px 4px 0 #000;
   color-scheme: dark;
 }
+/* Explicit rule: old WebViews do not repaint these when only the variable changes. */
+:root[data-theme='dark'], :root[data-theme='dark'] :is(body, .app-shell) { background-color: #2a0d10; }
 :root[data-theme='dark'] :is(.card, .modal, .btn, .chip, .input, .badge, .empty, .tab-bar, .bubble, .avatar, .tape div, .xp, .app-bar, .topbar) { border-color: #000; }
 :root[data-theme='dark'] .empty { border-color: #7a4a50; }
 
