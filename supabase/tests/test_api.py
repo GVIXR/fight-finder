@@ -257,6 +257,20 @@ def test_location_and_radius(db):
     assert api(a, "GET", "/auth/me")["location"] == {"lat": None, "lng": None}
 
 
+def test_candidates_exclude_fighters_in_active_match(db):
+    a, b, c, free = User(db), User(db), User(db), User(db)
+    # a and b are in an active match, so neither should be suggested to anyone.
+    match(a, b)
+    ids = lambda u: [x["fighter"]["id"] for x in api(u, "GET", "/matching/candidates", {"limit": "50"})["candidates"]]
+    assert b.id not in ids(a) and a.id not in ids(b)
+    assert a.id not in ids(c) and b.id not in ids(c)
+    assert free.id in ids(a) and free.id in ids(c)
+    # Ending the match makes both available again.
+    mid = api(a, "GET", "/sparring/matches")["matches"][0]["id"]
+    api(a, "POST", f"/sparring/matches/{mid}/end")
+    assert a.id in ids(c) and b.id in ids(c)
+
+
 def test_photo_paths_and_storage_policies(db):
     a, b = User(db), User(db)
     path = f"{a.auth}/photo-1.jpg"
