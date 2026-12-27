@@ -51,6 +51,8 @@ Work through these in order. The code for all of them is already on `main`.
 ## Open: code
 
 - [ ] Session reminders (for example with `pg_cron`), best together with push.
+- [ ] Match suggestions still include fighters you already have an active match with; challenging them
+  only returns an error. Filter them out in the `GET /matching/candidates` route.
 - [ ] Organizer verification. The badge says "Organizer" because nobody checks it.
 - [ ] Women-only visibility, map view, live chat instead of polling every 5 seconds.
 - [ ] Decide whether `server/` can go. It still serves the web files in the Docker image. It carries the
@@ -66,6 +68,7 @@ Work through these in order. The code for all of them is already on `main`.
 - The gloves are drawn once, in `web/src/artwork.json`. After a change run `scripts/generate-icons.py`
   and `scripts/generate-loading.py`. Never edit the generated icons by hand: Android vectors are not SVG.
 - The punch animation exists twice: `PunchLoader` (web) and `scripts/generate-loading.py` (native Android). Change both.
+- After visible changes, retake the README screenshots with `scripts/screenshots.py`.
 - Raise `versionCode` in `android/app/build.gradle` for every APK you hand out.
 - Never commit passwords, keys or `DATABASE_URL`. This repository and its Actions logs are public.
 - Pull before you start and push through a pull request: more than one agent works here, and a direct
