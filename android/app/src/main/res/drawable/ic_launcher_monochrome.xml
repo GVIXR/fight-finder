@@ -3,6 +3,7 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
   android:width="108dp" android:height="108dp"
   android:viewportWidth="108" android:viewportHeight="108">
+<<<<<<< HEAD
   <group android:pivotX="54" android:pivotY="54" android:scaleX="1.0" android:scaleY="1.0">
     <group android:translateX="21" android:translateY="26.5" android:scaleX="0.55" android:scaleY="0.55">
       <path android:strokeColor="#ffffff" android:strokeWidth="7"
@@ -17,4 +18,9 @@
         android:strokeLineJoin="round" android:strokeLineCap="round" android:pathData="M58,52C60,38 88,36 90,50C91,62 76,68 58,64" />
     </group>
   </group>
+=======
+  <g transform="translate(54 54) scale(0.52) translate(-256 -256)">
+    <path d="M250 118c-12 0-22 10-22 22l4 20-22 12 22 12-4 20c0 12 10 22 22 22l20-4 12 22 12-22 20 4c12 0 22-10 22-22l-4-20 22-12-22-12 4-20c0-12-10-22-22-22l-20 4-12-22-12 22-20-4z" fill="#e11d2e"/>
+  </g>
+>>>>>>> 52434ff (fix(android): restore red star and cream card in launcher icon)
 </vector>
