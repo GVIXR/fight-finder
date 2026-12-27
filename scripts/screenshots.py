@@ -9,6 +9,7 @@ All people, gyms and messages are made up. Nothing touches the live Supabase pro
 import base64
 import io
 import json
+import re
 import subprocess
 import sys
 import time
@@ -136,7 +137,7 @@ def signed_in_page(browser, person, dark=False):
         return base64.urlsafe_b64encode(json.dumps(data).encode()).decode().rstrip('=')
     expires = int(time.time()) + 3600
     token = f"{b64({'alg': 'HS256'})}.{b64({'sub': person.auth, 'exp': expires})}.c2ln"
-    user = {'id': person.auth, 'aud': 'authenticated', 'email': f'{person.name.lower()}@example.com', 'app_metadata': {}, 'user_metadata': {}, 'created_at': '2026-01-01'}
+    user = {'id': person.auth, 'aud': 'authenticated', 'email': f'{person.name.lower()}@example.com', 'app_metadata': {}, 'user_metadata': {'termsVersion': re.search(r"TERMS_VERSION = '(.+?)'", (ROOT / 'web/src/terms.ts').read_text())[1]}, 'created_at': '2026-01-01'}
     session = {'access_token': token, 'refresh_token': 'r', 'token_type': 'bearer', 'expires_in': 3600, 'expires_at': expires, 'user': user}
     context = browser.new_context(viewport={'width': WIDTH, 'height': HEIGHT}, device_scale_factor=2, timezone_id='Asia/Jakarta', locale='en-GB',
                                   service_workers='block', color_scheme='dark' if dark else 'light')

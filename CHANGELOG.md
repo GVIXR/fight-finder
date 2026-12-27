@@ -1,9 +1,25 @@
 # Changelog
 
-All notable changes to this project are documented here. Format: Keep a Changelog (0.1.x).
-Versioning: 0.1.0 (MVP, initial public dev release).
+All notable changes to this project are documented here. The section of a version
+is shown to users in the app's update window, so write it for them.
 
-## [Unreleased]
+## [1.7.0] - 2026-12-27
+
+### New
+
+- **Update inside the app:** see what changed, then download and install without leaving Fight Finder.
+- **Crew social links:** Instagram, TikTok, Facebook, YouTube, WhatsApp, Telegram, X or a website.
+- **Crew photo and editing:** owners can change the photo, name, description and links.
+- **Profile photo:** tap your picture to choose one from your phone.
+- **Support page:** star the project on GitHub or report a bug from Settings.
+- **New terms:** everyone reads and accepts the risks of combat sports once.
+
+### Fixed
+
+- Current partners no longer show up in match suggestions.
+- Links to other sites open reliably on Android 11 and newer.
+
+## [1.6.0] - 2026-12-27
 
 ### Added
 

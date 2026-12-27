@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
+import { Modal } from '../components';
 import { toast } from '../toast';
+import { TermsText } from './TermsPage';
 import { HeroArt, PunchLoader, ThemeButton } from '../fx';
 
 export default function LoginPage({ onAuthed }: { onAuthed: () => Promise<void> }) {
@@ -11,6 +13,7 @@ export default function LoginPage({ onAuthed }: { onAuthed: () => Promise<void> 
   const [password, setPassword] = useState('');
   const [nickname, setNickname] = useState('');
   const [birthDate, setBirthDate] = useState('');
+  const [terms, setTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,6 +57,7 @@ export default function LoginPage({ onAuthed }: { onAuthed: () => Promise<void> 
   return (
     <div className="auth-screen">
       <ThemeButton />
+      {terms && <Modal title="Terms of service" onClose={() => setTerms(false)}><TermsText /></Modal>}
       {busy && (
         <div className="modal-backdrop" style={{ alignItems: 'center' }}>
           <PunchLoader label={mode === 'login' ? 'Entering the ring…' : 'Creating your fighter…'} />
@@ -123,8 +127,12 @@ export default function LoginPage({ onAuthed }: { onAuthed: () => Promise<void> 
             />
           </div>
           {mode === 'register' && (
-            <label className="field" style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 400 }}>
-              <input type="checkbox" required /> I confirm I am 18 or older.
+            <label className="mb8" style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 14, fontWeight: 400 }}>
+              <input type="checkbox" style={{ marginTop: 4, flex: 'none' }} required />
+              <span>
+                I am 18 or older, I take part at my own risk, and I accept the{' '}
+                <button type="button" className="link" style={{ padding: 0 }} onClick={() => setTerms(true)}>terms</button>.
+              </span>
             </label>
           )}
           {error && <p className="safety-note" style={{ marginBottom: 12 }}>{error}</p>}

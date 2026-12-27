@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, type Fighter } from '../api';
-import { Avatar, ListInput, TrustLine } from '../components';
+import { ListInput, Modal, PhotoPicker, TrustLine } from '../components';
 import { DAYS, DISCIPLINES } from '../format';
 import { preparePhoto } from '../photo';
+import { REPO_URL } from '../terms';
+import { Notes } from '../UpdateDialog';
+import { appVersion, fetchReleases, type Release } from '../updates';
 import { toast } from '../toast';
 import { Bell, PunchLoader, ThemeButton } from '../fx';
 
@@ -44,7 +47,11 @@ const EMPTY_PROFILE: FighterProfile = {
 
 const SKILL_LEVELS = ['beginner', 'intermediate', 'advanced', 'pro'];
 
-export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged: () => Promise<void> }) {
+export default function ProfilePage({ me, onChanged, onUpdate }: {
+  me: Fighter;
+  onChanged: () => Promise<void>;
+  onUpdate: (releases: Release[]) => void;
+}) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const f = me.fighter;
@@ -73,6 +80,10 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
     if (view === 'settings') api.get<{ blocked: typeof blocked }>('/moderation/blocks').then((d) => setBlocked(d.blocked)).catch(() => {});
   }, [view]);
 
+  const [history, setHistory] = useState<Release[] | null>(null);
+  const about = (action: () => Promise<void>) =>
+    action().catch((err: unknown) => toast(err instanceof Error ? err.message : 'Something went wrong.'));
+
   /** Runs a change, then refreshes the profile. */
   async function change(action: () => Promise<unknown>, done: string) {
     setBusy(true);
@@ -86,6 +97,8 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
       setBusy(false);
     }
   }
+
+  const savePhoto = (file: File) => void change(async () => api.setPhoto(await preparePhoto(file), me.avatar), 'Photo saved');
 
   async function saveLocation() {
     const position = await new Promise<GeolocationPosition>((resolve, reject) =>
@@ -210,7 +223,7 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
       {view === 'card' && (
         <>
           <div className="card fcard">
-            <Avatar nickname={me.nickname} photo={me.avatar} size="lg" />
+            <PhotoPicker name={me.nickname} photo={me.avatar} onPick={savePhoto} />
             <div className="name">{me.nickname}</div>
             <div className="card-sub">{[me.city, me.country].filter(Boolean).join(', ') || 'Location not set'}</div>
             <div className="chip-row" style={{ justifyContent: 'center' }}>
@@ -258,21 +271,9 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
       <div className="card stack">
         <h2 className="section-title" style={{ margin: 0 }}>Photo and location</h2>
         <div className="row-between" style={{ justifyContent: 'flex-start' }}>
-          <Avatar nickname={me.nickname} photo={me.avatar} size="lg" />
+          <PhotoPicker name={me.nickname} photo={me.avatar} onPick={savePhoto} />
           <div className="chip-row" style={{ marginTop: 0 }}>
-            <label className="btn sm">
-              {me.avatar ? 'Change photo' : 'Add photo'}
-              <input
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = '';
-                  if (file) void change(async () => api.setPhoto(await preparePhoto(file), me.avatar), 'Photo saved');
-                }}
-              />
-            </label>
+            <span className="faint">Tap the picture to {me.avatar ? 'change' : 'add'} your photo.</span>
             {me.avatar && (
               <button className="btn ghost sm" onClick={() => change(() => api.setPhoto(null, me.avatar), 'Photo removed')}>Remove photo</button>
             )}
@@ -428,6 +429,38 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
           {me.isAdmin && (
             <button className="btn block mb8" onClick={() => navigate('/admin')}>Moderation queue</button>
           )}
+      <div className="card stack">
+        <h2 className="section-title" style={{ margin: 0 }}>Support Fight Finder</h2>
+        <p className="faint" style={{ margin: 0 }}>Fight Finder is free and open source, made by GVIXR. A star on GitHub helps a lot.</p>
+        <a className="btn primary block" href={REPO_URL} target="_blank" rel="noopener noreferrer">★ Star on GitHub</a>
+        <div className="split">
+          <a className="btn sm" href={`${REPO_URL}/issues/new`} target="_blank" rel="noopener noreferrer">🐞 Report a bug</a>
+          <a className="btn sm" href="https://github.com/GVIXR" target="_blank" rel="noopener noreferrer">👤 Developer</a>
+        </div>
+      </div>
+      <div className="card stack">
+        <h2 className="section-title" style={{ margin: 0 }}>About{appVersion() && ` · version ${appVersion()}`}</h2>
+        <div className="chip-row" style={{ marginTop: 0 }}>
+          {appVersion() && (
+            <button className="btn sm" onClick={() => about(async () => {
+              const found = await fetchReleases();
+              if (found.length) onUpdate(found);
+              else toast('You have the latest version.');
+            })}>Check for updates</button>
+          )}
+          <button className="btn sm" onClick={() => about(async () => setHistory(await fetchReleases('0.0.0')))}>What's new</button>
+          <button className="btn ghost sm" onClick={() => navigate('/terms')}>Terms</button>
+          <button className="btn ghost sm" onClick={() => navigate('/privacy')}>Privacy</button>
+        </div>
+      </div>
+      {history && (
+        <Modal title="What's new" onClose={() => setHistory(null)}>
+          <div className="notes">
+            {history.length === 0 && 'No releases yet.'}
+            {history.map((r) => <div key={r.version}><div className="badge mt8">{r.version}</div><Notes text={r.notes} /></div>)}
+          </div>
+        </Modal>
+      )}
       <div className="card stack">
         <h2 className="section-title" style={{ margin: 0 }}>Blocked fighters</h2>
         {blocked.length === 0 && <p className="faint" style={{ margin: 0 }}>You have not blocked anyone.</p>}

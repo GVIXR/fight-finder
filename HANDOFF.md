@@ -1,6 +1,6 @@
 # Handoff
 
-For whoever continues this project, person or AI. State on 27 December 2026, version 1.6.0.
+For whoever continues this project, person or AI. State on 27 December 2026, version 1.7.0.
 Tick items off here as they are done.
 
 ## Start here
@@ -15,8 +15,8 @@ Tick items off here as they are done.
 Work through these in order. The code for all of them is already on `main`.
 
 - [ ] **1. Update the live database. Do this before anyone installs 1.4.x:** its new screens fail without it.
-  - Project `wtyrfguedysnuawqgnit`. Pending when this was written: `20261227000000_sessions_and_safety`
-    and `20261227000001_avatars`. Both only add to the schema; versions before 1.4 keep working.
+  - Project `wtyrfguedysnuawqgnit`. Pending when this was written: `20261227000000_sessions_and_safety`,
+    `20261227000001_avatars` and `20261228000000_crew_links`. They only add to the schema; older apps keep working.
   - Check first whether they were applied by hand since:
     `select version from supabase_migrations.schema_migrations order by 1;`
   - Either run the **Update database** workflow on `main` (`.github/workflows/database.yml`). It needs
@@ -24,7 +24,7 @@ Work through these in order. The code for all of them is already on `main`.
     work from GitHub. The secret exists, but nobody has confirmed its value.
   - Or run `DATABASE_URL=... python3 scripts/supabase-apply.py`. It skips what is already recorded.
   - Do not paste the migration files into the SQL editor without also recording their versions.
-  - Done when: the query above lists both versions.
+  - Done when: the query above lists all three versions.
 - [ ] **2. Reset-password e-mail.** Supabase → Authentication → Email Templates → Reset Password: add
   `{{ .Token }}`. Text and details: `docs/supabase/PASSWORD-RESET.md`. Without it Android users cannot
   reset their password.
@@ -44,15 +44,18 @@ Work through these in order. The code for all of them is already on `main`.
   `SSH_*` secrets exist. Then set the Supabase Site URL and redirect URL (see item 2's document).
 - [ ] **Push notifications.** Needs a Firebase project. Today notifications show only while the app is
   open. Rows are written by `app.notify()`; the texts are in `web/src/pages/NotificationsPage.tsx`.
-- [ ] **Play Store.** Needs a developer account and a signing key (`KEYSTORE_*` secrets, see
-  `docs/android-apk.md`). The workflow builds APKs; Play needs an app bundle (`gradle bundleRelease`).
+- [ ] **Signing key.** The owner has the release key. Its four `KEYSTORE_*`/`KEY_*` secrets must be in the
+  repository settings before GitHub can publish a version. Every release needs this same key: with
+  another one, installed apps cannot update. Never commit it.
+- [ ] **Legal review.** The terms limit liability (`TermsPage.tsx`), but how far that holds depends on
+  local law. Raise `TERMS_VERSION` in `web/src/terms.ts` when users must accept again.
+- [ ] **Play Store.** Needs a developer account. Google does not allow apps to update themselves: remove
+  `Updater.java` and the `REQUEST_INSTALL_PACKAGES` permission from that build. The workflow builds APKs; Play needs an app bundle (`gradle bundleRelease`).
   Also needs a public account-deletion page.
 
 ## Open: code
 
 - [ ] Session reminders (for example with `pg_cron`), best together with push.
-- [ ] Match suggestions still include fighters you already have an active match with; challenging them
-  only returns an error. Filter them out in the `GET /matching/candidates` route.
 - [ ] Organizer verification. The badge says "Organizer" because nobody checks it.
 - [ ] Women-only visibility, map view, live chat instead of polling every 5 seconds.
 - [ ] Decide whether `server/` can go. It still serves the web files in the Docker image. It carries the
@@ -61,7 +64,7 @@ Work through these in order. The code for all of them is already on `main`.
 
 ## Rules for changes
 
-- Never edit a migration that is on `main`; add a new file. New routes go into `public.api()`, with a
+- Never edit a migration that is on `main`; add a new file. Add routes there, with a
   test in `supabase/tests/test_api.py`.
 - Clients must not get direct table access. Never return e-mail, birth date or coordinates of others.
 - Feedback stays hidden until three different partners have answered.
@@ -69,7 +72,11 @@ Work through these in order. The code for all of them is already on `main`.
   and `scripts/generate-loading.py`. Never edit the generated icons by hand: Android vectors are not SVG.
 - The punch animation exists twice: `PunchLoader` (web) and `scripts/generate-loading.py` (native Android). Change both.
 - After visible changes, retake the README screenshots with `scripts/screenshots.py`.
-- Raise `versionCode` in `android/app/build.gradle` for every APK you hand out.
+- To release: raise `versionCode` and `versionName` in `android/app/build.gradle` and add a section for
+  that version to `CHANGELOG.md`, written for users: the app shows it. After the merge to `main` GitHub
+  publishes the release, and installed apps offer it. Update the live database first if it is needed.
+- `public.api()` is a chain: the newest migration handles its routes and passes the rest to `app.api_v2()`,
+  which passes the rest to `app.core_api()`.
 - Never commit passwords, keys or `DATABASE_URL`. This repository and its Actions logs are public.
 - Pull before you start and push through a pull request: more than one agent works here, and a direct
   push once left merge conflict markers on `main`.

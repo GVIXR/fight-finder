@@ -15,7 +15,8 @@ import ProfilePage from './pages/ProfilePage';
 import AdminPage from './pages/AdminPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
-import TermsPage from './pages/TermsPage';
+import TermsPage, { TermsGate } from './pages/TermsPage';
+import { UpdateDialog, useUpdate } from './UpdateDialog';
 import PrivacyPage from './pages/PrivacyPage';
 import TimerPage from './pages/TimerPage';
 import NotificationsPage from './pages/NotificationsPage';
@@ -54,6 +55,7 @@ export default function App() {
   const [resendMsg, setResendMsg] = useState<string | null>(null);
   const location = useLocation();
   const toastMsg = useToast();
+  const [releases, setReleases] = useUpdate();
   const unread = useUnreadCount(me != null, location.pathname);
 
   const refresh = useCallback(async () => {
@@ -96,6 +98,8 @@ export default function App() {
     return <Navigate to="/login" replace />;
   }
 
+  if (me && !me.acceptedTerms && !['/terms', '/privacy'].includes(location.pathname)) return <TermsGate onDone={refresh} />;
+
   const isChat = location.pathname.startsWith('/chat/');
   const showTabs =
     me != null && !isChat && !['/login', '/forgot-password', '/reset-password', '/terms', '/privacy'].includes(location.pathname);
@@ -103,6 +107,7 @@ export default function App() {
   return (
     <UnreadContext.Provider value={unread}>
     <div className="app-shell">
+      {releases && <UpdateDialog releases={releases} onClose={() => setReleases(null)} />}
       {toastMsg && <div className="toast">{toastMsg}</div>}
       {me && !me.emailVerified && (
         <div className="card stack" style={{ margin: '8px 16px 0', padding: '10px 14px' }}>
@@ -143,7 +148,7 @@ export default function App() {
             <Route path="/event/:id" element={<EventPage me={me} />} />
             <Route path="/messages" element={<MessagesPage />} />
             <Route path="/chat/:partnerId" element={<ChatPage me={me} />} />
-            <Route path="/profile" element={<ProfilePage me={me} onChanged={refresh} />} />
+            <Route path="/profile" element={<ProfilePage me={me} onChanged={refresh} onUpdate={setReleases} />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/timer" element={<TimerPage />} />

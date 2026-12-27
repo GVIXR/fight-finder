@@ -8,6 +8,8 @@
 
 Sparring partners, crews and combat-sports events near you, on Android and the web.
 
+**[Download for Android](https://github.com/GVIXR/fight-finder/releases/latest)**
+
 [![CI](https://github.com/GVIXR/fight-finder/actions/workflows/ci.yml/badge.svg)](https://github.com/GVIXR/fight-finder/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ffc531)](LICENSE)
 
@@ -50,11 +52,12 @@ Sparring partners, crews and combat-sports events near you, on Android and the w
 - **Discovery:** filter by discipline, level, weight and distance.
 - **Match score you can check:** discipline 35%, skill 25%, weight 20%, distance 12%, schedule 8%,
   with warnings for large gaps.
-- **Crews:** groups with discussion threads and moderators.
+- **Crews:** groups with a photo, social links (Instagram, TikTok, Facebook and more), discussion threads and moderators.
 - **Events:** create, edit, cancel and register, with a waitlist that moves up by itself.
 - **Safety:** block, report (profiles, messages, threads, replies, events), moderation queue, rate limits.
 - **Privacy:** location is optional, rounded to about 1 km, and shown to others only as a distance range.
   Feedback appears only as a summary, from three partners up.
+- **Updates:** the Android app offers new versions with a changelog and installs them itself.
 - **Extras:** round timer, dark mode, in-app notifications (no push yet), account deletion.
 
 ## Tech stack
@@ -113,6 +116,8 @@ arranging unsupervised fights are not allowed.
 
 MIT, see [LICENSE](LICENSE). © 2026 GVIXR and Fight Finder contributors.
 
-Combat sports carry injury risk. You are responsible for the venue, supervision, rules and equipment
-of any sparring or event. The software comes without warranty. Get legal review (liability, privacy,
+Combat sports can cause serious injury. Fight Finder only connects people: you take part at your own
+risk and are responsible for the venue, supervision, rules and equipment. As far as the law allows,
+the developers and contributors are not responsible for injuries, losses, or what users do. The
+software comes without warranty. The full terms are in the app (`web/src/pages/TermsPage.tsx`). Get legal review (liability, privacy,
 age checks, local combat-sports rules) and set up moderation before a public launch.

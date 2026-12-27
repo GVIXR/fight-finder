@@ -89,6 +89,23 @@ try:
     time.sleep(4)
     shot("0-launcher-icon")
     adb("shell", "input", "keyevent", "3")
+    if os.environ.get("SMOKE_UPDATE"):
+        # An old test build finds the latest release, downloads it and reaches Android's installer. The test
+        # build has another key, so Android must refuse the file and the app must explain why.
+        adb("shell", "appops", "set", PKG, "REQUEST_INSTALL_PACKAGES", "allow")
+        launch()
+        wait_for("Update to", "u1-update-offered")
+        tap(lambda n: label(n).strip() == "update now")
+        wait_for("want to install", "u2-android-asks", timeout=90)
+        tap(lambda n: label(n).strip() in ("install", "update"))
+        time.sleep(6)
+        shot("u3-after-install")
+        if not any("test build" in label(n) for n in nodes()[0]):
+            tap(lambda n: label(n).strip() in ("done", "ok", "close"))
+        wait_for("installed from a test build", "u4-refusal-explained", timeout=20)
+        print("ALL PASS (update)")
+        sys.exit(0)
+
     # Video of a cold start, to judge the loading animation. The CI emulator turns animations off.
     adb("shell", "settings", "put", "global", "animator_duration_scale", "1")
     recorder = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "10", "--size", "540x1200", "/sdcard/launch.mp4"])

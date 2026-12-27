@@ -7,8 +7,8 @@ if (pwaUrl == null || pwaUrl.trim().isEmpty()) {
 
 def keystorePath = System.getenv('KEYSTORE_PATH') ?: project.findProperty('releaseStoreFile')
 def keystorePassword = System.getenv('KEYSTORE_PASSWORD') ?: project.findProperty('releaseStorePassword')
-def keyAlias = System.getenv('KEY_ALIAS') ?: project.findProperty('releaseKeyAlias')
-def keyPassword = System.getenv('KEY_PASSWORD') ?: project.findProperty('releaseKeyPassword')
+def releaseKeyAlias = System.getenv('KEY_ALIAS') ?: project.findProperty('releaseKeyAlias')
+def releaseKeyPassword = System.getenv('KEY_PASSWORD') ?: project.findProperty('releaseKeyPassword')
 
 android {
   namespace 'com.gvixr.fightfinder'
@@ -18,8 +18,9 @@ android {
     applicationId 'com.gvixr.fightfinder'
     minSdk 24
     targetSdk 36
-    versionCode 11
-    versionName '1.6.0'
+    versionCode 12
+    // Tests can pretend to be an older version: -PtestVersion=0.0.1
+    versionName project.findProperty('testVersion') ?: '1.7.0'
     buildConfigField "String", "PWA_URL", "\"${pwaUrl}\""
   }
 
@@ -28,8 +29,8 @@ android {
       if (keystorePath != null) {
         storeFile file(keystorePath)
         storePassword keystorePassword
-        keyAlias keyAlias
-        keyPassword keyPassword
+        keyAlias releaseKeyAlias
+        keyPassword releaseKeyPassword
       }
     }
   }

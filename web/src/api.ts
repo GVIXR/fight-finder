@@ -1,5 +1,6 @@
 /** API client. The backend is Supabase: Auth for accounts, the `api` database function for everything else. */
 import { createClient } from '@supabase/supabase-js';
+import { TERMS_VERSION } from './terms';
 
 export interface Fighter {
   id: number;
@@ -14,6 +15,8 @@ export interface Fighter {
   emailVerified?: boolean;
   /** Own account only: whether a location is saved. */
   hasLocation?: boolean;
+  /** Own account only: whether the current terms were accepted. */
+  acceptedTerms?: boolean;
   /** Path in the public `avatars` bucket. */
   avatar?: string | null;
   /** Feedback summary, present once three different partners answered. */
@@ -116,9 +119,20 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   return data as T;
 }
 
+/** Uploads a prepared JPEG into the user's own folder and returns its path. */
+async function uploadPhoto(photo: Blob): Promise<string> {
+  const uid = (await supabase.auth.getSession()).data.session?.user.id;
+  // Not crypto.randomUUID(): older Android WebViews do not have it.
+  const path = `${uid}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}.jpg`;
+  const { error } = await supabase.storage.from('avatars').upload(path, photo, { contentType: 'image/jpeg' });
+  if (error) throw new ApiError(0, 'upload_failed', 'Could not upload the photo. Please try again.');
+  return path;
+}
+
 async function me(): Promise<Fighter> {
   const { user, location } = await request<{ user: Fighter; location: { lat: number | null } }>('GET', '/auth/me');
-  return { ...user, hasLocation: location.lat != null };
+  const accepted = (await supabase.auth.getSession()).data.session?.user.user_metadata.termsVersion as string | undefined;
+  return { ...user, hasLocation: location.lat != null, acceptedTerms: accepted === TERMS_VERSION };
 }
 
 export function photoUrl(path: string): string {
@@ -128,6 +142,9 @@ export function photoUrl(path: string): string {
 async function removePhotoFile(path: string) {
   await supabase.storage.from('avatars').remove([path]).catch(() => {});
 }
+
+/** Stored with the account, as a record of what was accepted and when. */
+const acceptance = () => ({ termsVersion: TERMS_VERSION, termsAcceptedAt: new Date().toISOString() });
 
 export const api = {
   me,
@@ -146,11 +163,15 @@ export const api = {
     const { error } = await supabase.auth.signUp({
       email: input.email,
       password: input.password,
-      options: { data: { nickname: input.nickname, birthDate: input.birthDate } },
+      options: { data: { nickname: input.nickname, birthDate: input.birthDate, ...acceptance() } },
     });
     if (error) authFail(error);
     // Unverified accounts may sign in; sparring and event sign-up stay locked until verified.
     return api.login(input);
+  },
+  async acceptTerms() {
+    const { error } = await supabase.auth.updateUser({ data: acceptance() });
+    if (error) authFail(error);
   },
   async login(input: { email: string; password: string }) {
     const { error } = await supabase.auth.signInWithPassword({ email: input.email, password: input.password });
@@ -174,17 +195,11 @@ export const api = {
   },
   /** Uploads a prepared JPEG (or removes the photo when null) and deletes the previous file. */
   async setPhoto(photo: Blob | null, previous?: string | null) {
-    let path: string | null = null;
-    if (photo) {
-      const uid = (await supabase.auth.getSession()).data.session?.user.id;
-      // Not crypto.randomUUID(): older Android WebViews do not have it.
-      path = `${uid}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}.jpg`;
-      const { error } = await supabase.storage.from('avatars').upload(path, photo, { contentType: 'image/jpeg' });
-      if (error) throw new ApiError(0, 'upload_failed', 'Could not upload the photo. Please try again.');
-    }
+    const path = photo && (await uploadPhoto(photo));
     await request('PUT', '/fighters/me/avatar', { path });
     if (previous) await removePhotoFile(previous);
   },
+  uploadPhoto,
   removePhotoFile,
   async logout() {
     await supabase.auth.signOut();
