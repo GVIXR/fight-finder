@@ -1,6 +1,6 @@
 # Handoff
 
-For whoever continues this project, person or AI. State on 27 December 2026, version 1.4.1.
+For whoever continues this project, person or AI. State on 27 December 2026, version 1.4.3.
 Tick items off here as they are done.
 
 ## Start here

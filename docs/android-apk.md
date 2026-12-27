@@ -3,7 +3,7 @@
 The Android app bundles the existing React frontend inside the APK (served to a WebView from
 app assets) and talks to Supabase; `PWA_URL` is the Supabase project URL. The UI opens without a server;
 login and all data need the backend. It is an installable APK
-(package `com.gvixr.fightfinder`, app name **Fight Finder**, versionName `1.4.1`).
+(package `com.gvixr.fightfinder`, app name **Fight Finder**, versionName `1.4.3`).
 
 ## Requirements
 
