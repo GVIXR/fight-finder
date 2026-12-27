@@ -4,6 +4,7 @@
 set -uo pipefail
 PY=$1
 OUT=$2
+cd "$(dirname "$0")/.."
 read -r EMAIL PASSWORD < <("$PY" scripts/supabase-test-account.py add)
 trap '"$PY" scripts/supabase-test-account.py remove' EXIT
 gh workflow run android-apk.yml --ref main -f smoke_email="$EMAIL" -f smoke_password="$PASSWORD" >/dev/null
