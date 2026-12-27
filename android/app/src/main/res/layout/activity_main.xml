@@ -58,16 +58,27 @@
     android:padding="24dp"
     android:visibility="visible">
 
-    <ProgressBar
+    <ImageView
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:indeterminate="true" />
+      android:contentDescription="@string/app_name"
+      android:src="@drawable/loading_logo" />
+
+    <ImageView
+      android:id="@+id/loading_animation"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="8dp"
+      android:importantForAccessibility="no"
+      android:src="@drawable/loading_punch" />
 
     <TextView
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_marginTop="12dp"
+      android:layout_marginTop="14dp"
       android:textColor="#FFFFFF"
-      android:text="FIGHT FINDER" />
+      android:textStyle="bold"
+      android:textAllCaps="true"
+      android:text="@string/loading" />
   </LinearLayout>
 </FrameLayout>

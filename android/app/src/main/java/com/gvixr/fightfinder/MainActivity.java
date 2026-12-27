@@ -6,11 +6,14 @@ import android.content.ActivityNotFoundException;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Insets;
+import android.graphics.drawable.Animatable;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.GeolocationPermissions;
@@ -23,6 +26,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.content.Intent;
@@ -38,6 +42,7 @@ public class MainActivity extends Activity {
   private static final long LOAD_TIMEOUT_MS = 20000L;
   private static final int APP_BACKGROUND = 0xFFB91D12;
   private static final int APP_BACKGROUND_DARK = 0xFF2A0D10;
+  private static final long LOADING_MIN_MS = 1600L;
   private static final long RENDER_CHECK_MS = 8000L;
   /** Reserved by Google for in-app assets; never resolves to a real server. */
   private static final String APP_HOST = "appassets.androidplatform.net";
@@ -55,6 +60,8 @@ public class MainActivity extends Activity {
   private View loadingView;
   private String currentUrl;
   private boolean loadingDone = true;
+  private long loadingSince;
+  private final Runnable hideLoading = () -> showLoading(false);
   private final Handler mainHandler = new Handler(Looper.getMainLooper());
   private final Runnable loadTimeout = () -> {
     if (!loadingDone) showError("Taking too long to load. Check your connection and tap Retry.");
@@ -64,12 +71,20 @@ public class MainActivity extends Activity {
   private final Runnable renderCheck = () -> web.evaluateJavascript(
       "(function(){var r=document.getElementById('root');return !!(r&&r.childElementCount);})()",
       rendered -> {
-        if (!"true".equals(rendered) && loadingDone) {
+        if ("true".equals(rendered)) {
+          showLoading(false);
+        } else if (loadingDone) {
           showError("The app could not be displayed. Update Android System WebView, then tap Retry.");
         }
       });
 
   private final class Shell {
+    /** The first screen is on display. Lets a full round of the animation play out. */
+    @android.webkit.JavascriptInterface
+    public void ready() {
+      runOnUiThread(() -> mainHandler.postDelayed(hideLoading, Math.max(0, loadingSince + LOADING_MIN_MS - SystemClock.uptimeMillis())));
+    }
+
     @android.webkit.JavascriptInterface
     public void setDark(boolean dark) {
       runOnUiThread(() -> {
@@ -154,7 +169,7 @@ public class MainActivity extends Activity {
       public void onPageStarted(WebView view, String url, Bitmap favicon) {
         currentUrl = url;
         loadingDone = false;
-        loadingView.setVisibility(View.VISIBLE);
+        showLoading(true);
         errorView.setVisibility(View.GONE);
         progress.setVisibility(View.VISIBLE);
         progress.setProgress(0);
@@ -164,9 +179,9 @@ public class MainActivity extends Activity {
 
       @Override
       public void onPageFinished(WebView view, String url) {
+        // The loading screen stays until the UI calls ready(): the page is still blank here.
         loadingDone = true;
         mainHandler.removeCallbacks(loadTimeout);
-        loadingView.setVisibility(View.GONE);
         progress.setVisibility(View.GONE);
         progress.setProgress(100);
         mainHandler.removeCallbacks(renderCheck);
@@ -178,7 +193,7 @@ public class MainActivity extends Activity {
         if (request.isForMainFrame()) {
           loadingDone = true;
           mainHandler.removeCallbacks(loadTimeout);
-          loadingView.setVisibility(View.GONE);
+          showLoading(false);
           progress.setVisibility(View.GONE);
           errorText.setText("Connection failed or the page is unavailable.");
           errorView.setVisibility(View.VISIBLE);
@@ -203,9 +218,10 @@ public class MainActivity extends Activity {
 
     String startUrl = startUrl();
     currentUrl = startUrl;
-    loadingView.setVisibility(View.VISIBLE);
+    showLoading(true);
     mainHandler.postDelayed(loadTimeout, LOAD_TIMEOUT_MS);
-    web.loadUrl(startUrl);
+    // Starting the browser engine blocks this thread: let the first animation frames out before it.
+    loadingView.postDelayed(() -> web.loadUrl(startUrl), 80);
   }
 
   private boolean hasLocationPermission() {
@@ -239,6 +255,17 @@ public class MainActivity extends Activity {
       view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
       return WindowInsets.CONSUMED;
     });
+  }
+
+  /** The animation only runs while it is visible. */
+  private void showLoading(boolean show) {
+    mainHandler.removeCallbacks(hideLoading);
+    if (show && loadingView.getVisibility() != View.VISIBLE || loadingSince == 0) loadingSince = SystemClock.uptimeMillis();
+    loadingView.setVisibility(show ? View.VISIBLE : View.GONE);
+    Drawable animation = ((ImageView) findViewById(R.id.loading_animation)).getDrawable();
+    if (!(animation instanceof Animatable)) return;
+    if (show) ((Animatable) animation).start();
+    else ((Animatable) animation).stop();
   }
 
   private boolean handleUrl(String url) {
@@ -300,7 +327,7 @@ public class MainActivity extends Activity {
 
   private void retry() {
     loadingDone = false;
-    loadingView.setVisibility(View.VISIBLE);
+    showLoading(true);
     errorView.setVisibility(View.GONE);
     progress.setVisibility(View.VISIBLE);
     mainHandler.removeCallbacks(loadTimeout);
@@ -313,7 +340,7 @@ public class MainActivity extends Activity {
     loadingDone = true;
     mainHandler.removeCallbacks(loadTimeout);
     progress.setVisibility(View.GONE);
-    if (loadingView != null) loadingView.setVisibility(View.GONE);
+    showLoading(false);
     errorText.setText(message);
     errorView.setVisibility(View.VISIBLE);
   }

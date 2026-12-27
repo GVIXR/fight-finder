@@ -3,7 +3,7 @@ export type Theme = 'light' | 'dark';
 declare global {
   interface Window {
     /** Provided by the Android shell to tint the system bars. */
-    AndroidShell?: { setDark(dark: boolean): void };
+    AndroidShell?: { setDark(dark: boolean): void; ready?(): void };
   }
 }
 
