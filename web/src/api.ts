@@ -63,6 +63,14 @@ const timedFetch: typeof fetch = async (input, init) => {
   }
 };
 
+// Reset links may land on any page (Supabase falls back to the Site URL). Move them to the reset
+// form, keeping the hash: the client below reads the session from it and then clears it.
+const authHash = new URLSearchParams(window.location.hash.slice(1));
+const recoveryLink = authHash.get('type') === 'recovery' && authHash.has('access_token');
+/** True when the app was opened from a reset link that expired or was already used. */
+export const expiredLink = authHash.get('error_code') === 'otp_expired';
+if (recoveryLink) window.history.replaceState(null, '', `/reset-password${window.location.hash}`);
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: timedFetch } });
 
 function fail(error: { code?: string; message: string }, status: number): never {
@@ -84,7 +92,9 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
 
   // Account e-mail flows belong to Supabase Auth.
   if (path === '/auth/forgot-password') {
-    const { error } = await supabase.auth.resetPasswordForEmail(String(payload.email));
+    // The Android app has no public address to return to: its users type the code from the e-mail.
+    const redirectTo = import.meta.env.MODE === 'android' ? undefined : `${window.location.origin}/reset-password`;
+    const { error } = await supabase.auth.resetPasswordForEmail(String(payload.email), { redirectTo });
     if (error) authFail(error);
     return { ok: true } as T;
   }
@@ -95,12 +105,6 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     if (error) authFail(error);
     return { ok: true } as T;
   }
-  if (path === '/auth/reset-password') {
-    const { error } = await supabase.auth.updateUser({ password: String(payload.password) });
-    if (error) authFail(error);
-    return { ok: true } as T;
-  }
-
   const { data, error, status } = await supabase.rpc('api', { method, path, body: payload });
   if (error) fail(error, status);
   return data as T;
@@ -136,6 +140,21 @@ export const api = {
     const { error } = await supabase.auth.signInWithPassword({ email: input.email, password: input.password });
     if (error) authFail(error);
     return me();
+  },
+  /** True when a valid reset link signed the user in, so no code is needed. */
+  async openedFromResetLink() {
+    return recoveryLink && (await api.hasSession());
+  },
+  async verifyResetCode(email: string, code: string) {
+    const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'recovery' });
+    if (error) authFail(error);
+  },
+  /** Needs the session created by a reset link or code. */
+  async setNewPassword(password: string) {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) authFail(error);
+    // Sign out other devices, in case someone else knew the old password.
+    await supabase.auth.signOut({ scope: 'others' }).catch(() => {});
   },
   async logout() {
     await supabase.auth.signOut();

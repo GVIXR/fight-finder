@@ -5,6 +5,12 @@ Versioning: 0.1.0 (MVP, initial public dev release).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Password reset:** works with Supabase reset links and with the e-mailed code (needed in the
+  Android app). Requires the dashboard settings in `docs/supabase/PASSWORD-RESET.md`.
+- **Organizer badge:** no longer says "Verified"; anyone who creates an event gets it.
+
 ### Added
 
 - **Password reset:** single-use reset tokens (SHA-256 at rest, 1 h TTL), generic forgot-password

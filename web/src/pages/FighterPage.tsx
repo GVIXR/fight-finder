@@ -49,7 +49,7 @@ export default function FighterPage({ me }: { me: Fighter }) {
         </div>
         {fighter.bio && <p className="mt8" style={{ margin: '10px 0 0' }}>{fighter.bio}</p>}
         <div className="chip-row">
-          {fighter.isOrganizer && <span className="badge ok">Verified organizer</span>}
+          {fighter.isOrganizer && <span className="badge ok">Organizer</span>}
           {f?.lookingForSparring && <span className="badge accent">Open to sparring</span>}
         </div>
       </div>
