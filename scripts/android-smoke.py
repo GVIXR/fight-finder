@@ -87,6 +87,10 @@ try:
     wait_for("Enter the ring", "1-login-screen")
     login("nobody@example.com", "wrong-password-1")
     wait_for("Invalid login credentials", "2-wrong-password")
+    # Launcher icon, checked before the optional login so it runs even without credentials.
+    adb("shell", "input", "keyevent", "3")
+    time.sleep(4)
+    shot("3-launcher-icon")
     if not EMAIL:
         print("PASS (login test skipped: no SMOKE_EMAIL)")
         sys.exit(0)
