@@ -1,13 +1,20 @@
 package com.gvixr.fightfinder;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.WindowInsets;
+import android.webkit.GeolocationPermissions;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -35,6 +42,12 @@ public class MainActivity extends Activity {
   /** Reserved by Google for in-app assets; never resolves to a real server. */
   private static final String APP_HOST = "appassets.androidplatform.net";
 
+  private static final int REQUEST_PHOTO = 1;
+  private static final int REQUEST_LOCATION = 2;
+
+  private ValueCallback<Uri[]> photoCallback;
+  private GeolocationPermissions.Callback locationCallback;
+  private String locationOrigin;
   private WebView web;
   private ProgressBar progress;
   private TextView errorText;
@@ -62,6 +75,7 @@ public class MainActivity extends Activity {
       runOnUiThread(() -> {
         int color = dark ? APP_BACKGROUND_DARK : APP_BACKGROUND;
         web.setBackgroundColor(color);
+        findViewById(android.R.id.content).setBackgroundColor(color);
         getWindow().setStatusBarColor(color);
         getWindow().setNavigationBarColor(color);
       });
@@ -78,6 +92,8 @@ public class MainActivity extends Activity {
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     setContentView(R.layout.activity_main);
+
+    applyInsets();
 
     web = findViewById(R.id.webview);
     progress = findViewById(R.id.progress);
@@ -104,6 +120,32 @@ public class MainActivity extends Activity {
       @Override
       public void onProgressChanged(WebView view, int newProgress) {
         progress.setProgress(newProgress);
+      }
+
+      @Override
+      public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+        if (photoCallback != null) photoCallback.onReceiveValue(null);
+        photoCallback = callback;
+        try {
+          startActivityForResult(params.createIntent(), REQUEST_PHOTO);
+          return true;
+        } catch (ActivityNotFoundException e) {
+          photoCallback = null;
+          return false;
+        }
+      }
+
+      @Override
+      public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+        if (!APP_HOST.equals(Uri.parse(origin).getHost())) {
+          callback.invoke(origin, false, false);
+        } else if (hasLocationPermission()) {
+          callback.invoke(origin, true, false);
+        } else {
+          locationCallback = callback;
+          locationOrigin = origin;
+          requestPermissions(new String[] {Manifest.permission.ACCESS_COARSE_LOCATION}, REQUEST_LOCATION);
+        }
       }
     });
 
@@ -164,6 +206,39 @@ public class MainActivity extends Activity {
     loadingView.setVisibility(View.VISIBLE);
     mainHandler.postDelayed(loadTimeout, LOAD_TIMEOUT_MS);
     web.loadUrl(startUrl);
+  }
+
+  private boolean hasLocationPermission() {
+    return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+  }
+
+  @Override
+  public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+    super.onRequestPermissionsResult(requestCode, permissions, results);
+    if (requestCode != REQUEST_LOCATION || locationCallback == null) return;
+    locationCallback.invoke(locationOrigin, hasLocationPermission(), false);
+    locationCallback = null;
+  }
+
+  @Override
+  protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    super.onActivityResult(requestCode, resultCode, data);
+    if (requestCode != REQUEST_PHOTO || photoCallback == null) return;
+    photoCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+    photoCallback = null;
+  }
+
+  /** Android 15+ draws apps behind the system bars: keep the UI clear of the bars and keyboard. */
+  private void applyInsets() {
+    if (Build.VERSION.SDK_INT < 35) return;
+    View content = findViewById(android.R.id.content);
+    content.setBackgroundColor(APP_BACKGROUND);
+    content.setOnApplyWindowInsetsListener((view, insets) -> {
+      Insets bars = insets.getInsets(
+          WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+      view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+      return WindowInsets.CONSUMED;
+    });
   }
 
   private boolean handleUrl(String url) {

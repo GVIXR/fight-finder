@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, type Fighter } from '../api';
-import { Empty, Loading } from '../components';
+import { Avatar, Empty, Loading } from '../components';
 import { fmtDateTime } from '../format';
 
 interface Conversation {
@@ -24,13 +24,14 @@ export default function MessagesPage() {
   return (
     <div className="page">
       <div className="app-bar" style={{ position: 'static', margin: '0 -16px', padding: '12px 16px' }}>
+        <button className="btn ghost sm" aria-label="Back" onClick={() => navigate('/match?tab=matches')}>←</button>
         <div className="brand">MESSAGES</div>
-        <span className="badge">Chat</span>
+        <span />
       </div>
 
       <div className="safety-note" style={{ marginBottom: 12 }}>
         Messaging is available only between <strong>accepted sparring partners</strong> — after both
-        fighters agreed to the terms. You can also block or report from a profile.
+        fighters agreed to the terms. You can report a message inside the chat, or block and report from a profile.
       </div>
 
       {conversations == null ? (
@@ -50,7 +51,7 @@ export default function MessagesPage() {
             onClick={() => navigate(`/chat/${c.partner.id}`)}
           >
             <div className="card-header">
-              <div className="avatar">{c.partner.nickname.slice(0, 2)}</div>
+              <Avatar nickname={c.partner.nickname} photo={c.partner.avatar} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="card-title">{c.partner.nickname}</div>
                 <div className="card-sub">
@@ -63,7 +64,7 @@ export default function MessagesPage() {
                     'No messages yet'
                   )}
                 </div>
-                <div className="faint">{fmtDateTime(c.lastMessage?.createdAt ?? '')}</div>
+                {c.lastMessage && <div className="faint">{fmtDateTime(c.lastMessage.createdAt)}</div>}
               </div>
               {c.unread > 0 && <span className="badge accent">{c.unread}</span>}
             </div>

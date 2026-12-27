@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, type Fighter, type MatchScore } from '../api';
-import { Empty, FighterCard, Loading } from '../components';
-import { toast } from '../App';
+import { Avatar, Empty, FighterCard, Loading } from '../components';
+import { Bell } from '../fx';
+import { toast } from '../toast';
+import { FeedbackCard, SessionPanel, type Session } from './SessionPanel';
 
 interface Candidate {
   fighter: Fighter;
@@ -35,9 +37,13 @@ const FLAG_LABEL: Record<string, string> = {
   'no-schedule-overlap': 'Schedules may not overlap',
 };
 
-export default function MatchPage({ me }: { me: Fighter }) {
+export default function MatchPage() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState<'candidates' | 'requests' | 'matches'>('candidates');
+  const [params, setParams] = useSearchParams();
+  const tab = (['requests', 'matches'] as const).find((t) => t === params.get('tab')) ?? 'candidates';
+  const setTab = (t: 'candidates' | 'requests' | 'matches') => setParams({ tab: t }, { replace: true });
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [inbox, setInbox] = useState<SparringRequest[]>([]);
   const [outbox, setOutbox] = useState<SparringRequest[]>([]);
@@ -51,14 +57,20 @@ export default function MatchPage({ me }: { me: Fighter }) {
   useEffect(() => {
     api.get<{ candidates: Candidate[]; needsProfile?: boolean }>('/matching/candidates?limit=25').then((d) => {
       setCandidates(d.candidates ?? []);
-    }).catch(() => setCandidates([]));
+    }).catch((e: unknown) => {
+      setCandidates([]);
+      setLoadError(e instanceof Error ? e.message : 'Failed to load');
+    });
     reloadRequests();
   }, []);
 
   function reloadRequests() {
-    api.get<{ requests: SparringRequest[] }>('/sparring/requests?box=in').then((d) => setInbox(d.requests));
-    api.get<{ requests: SparringRequest[] }>('/sparring/requests?box=out').then((d) => setOutbox(d.requests));
-    api.get<{ matches: SparringMatch[] }>('/sparring/matches').then((d) => setMatches(d.matches));
+    Promise.all([
+      api.get<{ requests: SparringRequest[] }>('/sparring/requests?box=in').then((d) => setInbox(d.requests)),
+      api.get<{ requests: SparringRequest[] }>('/sparring/requests?box=out').then((d) => setOutbox(d.requests)),
+      api.get<{ matches: SparringMatch[] }>('/sparring/matches').then((d) => setMatches(d.matches)),
+      api.get<{ sessions: Session[] }>('/sparring/sessions').then((d) => setSessions(d.sessions)),
+    ]).then(() => setLoadError(null), (e: unknown) => setLoadError(e instanceof Error ? e.message : 'Failed to load'));
   }
 
   async function act(id: number, action: 'accept' | 'decline' | 'cancel') {
@@ -71,6 +83,9 @@ export default function MatchPage({ me }: { me: Fighter }) {
     }
   }
 
+  const isUpcoming = (s: Session) => new Date(s.startsAt).getTime() > Date.now();
+  const toRate = sessions.filter((s) => s.needsFeedback);
+  const toAnswer = sessions.filter((s) => isUpcoming(s) && s.status === 'proposed' && !s.proposedByMe);
   const pendingIn = inbox.filter((r) => r.status === 'pending');
   const pendingOut = outbox.filter((r) => r.status === 'pending');
   const list = outboxShown ? outbox : inbox;
@@ -79,7 +94,10 @@ export default function MatchPage({ me }: { me: Fighter }) {
     <div className="page">
       <div className="app-bar" style={{ position: 'static', margin: '0 -16px', padding: '12px 16px' }}>
         <div className="brand">MATCH<em>MAKING</em></div>
-        <span className="badge accent">{pendingIn.length} new</span>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <Bell />
+          <button className="btn sm" onClick={() => navigate('/messages')}>Chats</button>
+        </div>
       </div>
 
       <div className="chip-row">
@@ -87,8 +105,11 @@ export default function MatchPage({ me }: { me: Fighter }) {
         <button className={`chip${tab === 'requests' ? ' on' : ''}`} onClick={() => setTab('requests')}>
           Requests {pendingIn.length + pendingOut.length > 0 && `(${pendingIn.length + pendingOut.length})`}
         </button>
-        <button className={`chip${tab === 'matches' ? ' on' : ''}`} onClick={() => setTab('matches')}>Matches</button>
+        <button className={`chip${tab === 'matches' ? ' on' : ''}`} onClick={() => setTab('matches')}>
+          Matches {toRate.length + toAnswer.length > 0 && `(${toRate.length + toAnswer.length})`}
+        </button>
       </div>
+      {loadError && <p className="safety-note mt8">{loadError}</p>}
 
       {tab === 'candidates' && (
         <>
@@ -169,7 +190,7 @@ export default function MatchPage({ me }: { me: Fighter }) {
             list.map((r) => (
               <div key={r.id} className="card">
                 <div className="card-header">
-                  <div className="avatar">{(outboxShown ? r.addressee : r.requester).nickname.slice(0, 2)}</div>
+                  <Avatar nickname={(outboxShown ? r.addressee : r.requester).nickname} photo={(outboxShown ? r.addressee : r.requester).avatar} />
                   <div style={{ flex: 1 }}>
                     <div className="card-title">{outboxShown ? r.addressee.nickname : r.requester.nickname}</div>
                     <div className="card-sub">
@@ -198,6 +219,7 @@ export default function MatchPage({ me }: { me: Fighter }) {
 
       {tab === 'matches' && (
         <>
+          {toRate.map((s) => <FeedbackCard key={s.id} session={s} reload={reloadRequests} />)}
           <h2 className="section-title">Active matches</h2>
           {matches.length === 0 ? (
             <Empty icon="🥊">
@@ -210,23 +232,34 @@ export default function MatchPage({ me }: { me: Fighter }) {
               <FighterCard
                 key={m.id}
                 fighter={m.partner}
-                onClick={() => navigate(`/chat/${m.partner.id}`)}
                 footer={
-                  <div className="row-between">
-                    <span className="badge ok">Matched · {m.request.ruleset}</span>
+                  <>
+                  <SessionPanel
+                    matchId={m.id}
+                    partner={m.partner.nickname}
+                    session={sessions.find((s) => s.matchId === m.id && isUpcoming(s))}
+                    reload={reloadRequests}
+                  />
+                  <div className="row-between mt8">
+                    <span className="badge ok">{m.request.ruleset}</span>
+                    <button className="btn sm" onClick={() => navigate(`/chat/${m.partner.id}`)}>💬 Chat</button>
                     <button
                       className="btn ghost sm"
-                      onClick={async (e) => {
-                        e.stopPropagation();
-                        if (!confirm('End this sparring match?')) return;
-                        await api.post(`/sparring/matches/${m.id}/end`);
-                        toast('Match ended.');
+                      onClick={async () => {
+                        if (!confirm('End this sparring match? The chat closes and any planned session is cancelled.')) return;
+                        try {
+                          await api.post(`/sparring/matches/${m.id}/end`);
+                          toast('Match ended.');
+                        } catch (err) {
+                          toast(err instanceof Error ? err.message : 'Failed');
+                        }
                         reloadRequests();
                       }}
                     >
                       End
                     </button>
                   </div>
+                  </>
                 }
               />
             ))
@@ -234,7 +267,6 @@ export default function MatchPage({ me }: { me: Fighter }) {
         </>
       )}
       <p className="faint mt16">Mutual consent required — a request only becomes a match when the other fighter accepts.</p>
-      <span hidden>{me.id}</span>
     </div>
   );
 }

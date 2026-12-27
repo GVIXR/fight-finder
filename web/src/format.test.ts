@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fmtAvailability, fmtDateTime, SKILL_LABEL } from './format';
+import { fmtAvailability, fmtDateTime, SKILL_LABEL, toLocalInput } from './format';
 
 describe('format helpers', () => {
   it('formats availability compactly and flexibly', () => {
@@ -9,6 +9,10 @@ describe('format helpers', () => {
 
   it('formats ISO datetimes', () => {
     expect(fmtDateTime('2026-12-25T14:30:00Z')).toContain('Dec');
+  });
+
+  it('round-trips a datetime-local value', () => {
+    expect(new Date(toLocalInput('2026-12-25T14:30:00.000Z')).toISOString()).toBe('2026-12-25T14:30:00.000Z');
   });
 
   it('maps skill levels', () => {

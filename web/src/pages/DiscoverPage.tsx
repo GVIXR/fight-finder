@@ -1,15 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Icon, ThemeButton } from '../fx';
+import { Bell, Icon, ThemeButton } from '../fx';
 import { api, type Fighter } from '../api';
-import { SKILL_LABEL } from '../format';
+import { DISCIPLINES, SKILL_LABEL } from '../format';
 import { Empty, FighterCard, Loading } from '../components';
 import type { Fighter as Me } from '../api';
-
-const DISCIPLINES = [
-  'Muay Thai', 'Boxing', 'Kickboxing', 'Brazilian Jiu-Jitsu', 'MMA',
-  'Wrestling', 'Judo', 'Karate', 'Taekwondo', 'Pencak Silat', 'Sanda', 'Wing Chun',
-];
 
 export default function DiscoverPage({ me }: { me: Me }) {
   const navigate = useNavigate();
@@ -17,6 +12,8 @@ export default function DiscoverPage({ me }: { me: Me }) {
   const [q, setQ] = useState('');
   const [discipline, setDiscipline] = useState<string | null>(null);
   const [skill, setSkill] = useState<string | null>(null);
+  const [radius, setRadius] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [weightRange, setWeightRange] = useState<string | null>(null);
 
   const ranges: Record<string, [number, number]> = {
@@ -36,15 +33,28 @@ export default function DiscoverPage({ me }: { me: Me }) {
       params.set('weightMin', String(min));
       params.set('weightMax', String(max));
     }
+    if (radius) params.set('radiusKm', radius);
+    let current = true;
     const t = setTimeout(() => {
       api
         .get<{ fighters: Fighter[] }>(`/fighters?${params.toString()}`)
-        .then((d) => setFighters(d.fighters))
-        .catch(() => setFighters([]));
+        .then((d) => {
+          if (!current) return;
+          setFighters(d.fighters);
+          setError(null);
+        })
+        .catch((e: unknown) => {
+          if (!current) return;
+          setFighters([]);
+          setError(e instanceof Error ? e.message : 'Failed to load');
+        });
     }, 220);
-    return () => clearTimeout(t);
+    return () => {
+      current = false;
+      clearTimeout(t);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, discipline, skill, weightRange]);
+  }, [q, discipline, skill, weightRange, radius]);
 
   return (
     <div className="page">
@@ -53,9 +63,10 @@ export default function DiscoverPage({ me }: { me: Me }) {
           FIGHT<em>FINDER</em>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
+          <Bell />
           <ThemeButton />
-          <button className="btn sm primary" onClick={() => navigate('/timer')}>
-            <Icon name="timer" /> Timer
+          <button className="btn sm primary bell" aria-label="Round timer" onClick={() => navigate('/timer')}>
+            <Icon name="timer" />
           </button>
         </div>
       </div>
@@ -96,11 +107,26 @@ export default function DiscoverPage({ me }: { me: Me }) {
         ))}
       </div>
 
+      <div className="chip-row scroll" role="group" aria-label="Distance filter">
+        {['10', '25', '50', '100'].map((km) => (
+          <button
+            key={km}
+            className={`chip${radius === km ? ' on' : ''}`}
+            onClick={() => (me.hasLocation ? setRadius(radius === km ? null : km) : navigate('/profile?view=edit'))}
+          >
+            Within {km} km
+          </button>
+        ))}
+      </div>
+      {!me.hasLocation && <p className="faint mt8">Save your location in Profile to search by distance.</p>}
+
       <h2 className="section-title">
         {fighters ? `${fighters.length} fighters` : '…'}
       </h2>
       {fighters == null ? (
         <Loading />
+      ) : error ? (
+        <Empty icon="📡">{error}</Empty>
       ) : fighters.length === 0 ? (
         <Empty icon="🥷">
           No fighters match those filters.
@@ -111,7 +137,7 @@ export default function DiscoverPage({ me }: { me: Me }) {
         fighters.map((f) => <FighterCard key={f.id} fighter={f} onClick={() => navigate(`/fighter/${f.id}`)} />)
       )}
       <p className="faint" style={{ marginTop: 18 }}>
-        Logged in as <strong>{me.nickname}</strong> — your location is only shown coarsely (city level).
+        Logged in as <strong>{me.nickname}</strong> — others only see your city and a distance range.
       </p>
     </div>
   );
