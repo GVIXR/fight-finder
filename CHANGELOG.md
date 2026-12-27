@@ -7,6 +7,7 @@ Versioning: 0.1.0 (MVP, initial public dev release).
 
 ### Added
 
+- **New punch animation:** a one-two on a swinging heavy bag, on every loading screen including the native Android one; redrawn gloves on the login page and round timer.
 - **Sessions:** propose a time and gym to a matched partner, confirm, decline, change or cancel.
 - **Feedback:** two questions after a session; profiles show a summary from three partners up.
 - **Notifications page** with an unread count.

@@ -6,6 +6,8 @@ import android.content.ActivityNotFoundException;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Insets;
+import android.graphics.drawable.Animatable;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -23,6 +25,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.content.Intent;
@@ -154,7 +157,7 @@ public class MainActivity extends Activity {
       public void onPageStarted(WebView view, String url, Bitmap favicon) {
         currentUrl = url;
         loadingDone = false;
-        loadingView.setVisibility(View.VISIBLE);
+        showLoading(true);
         errorView.setVisibility(View.GONE);
         progress.setVisibility(View.VISIBLE);
         progress.setProgress(0);
@@ -166,7 +169,7 @@ public class MainActivity extends Activity {
       public void onPageFinished(WebView view, String url) {
         loadingDone = true;
         mainHandler.removeCallbacks(loadTimeout);
-        loadingView.setVisibility(View.GONE);
+        showLoading(false);
         progress.setVisibility(View.GONE);
         progress.setProgress(100);
         mainHandler.removeCallbacks(renderCheck);
@@ -178,7 +181,7 @@ public class MainActivity extends Activity {
         if (request.isForMainFrame()) {
           loadingDone = true;
           mainHandler.removeCallbacks(loadTimeout);
-          loadingView.setVisibility(View.GONE);
+          showLoading(false);
           progress.setVisibility(View.GONE);
           errorText.setText("Connection failed or the page is unavailable.");
           errorView.setVisibility(View.VISIBLE);
@@ -203,7 +206,7 @@ public class MainActivity extends Activity {
 
     String startUrl = startUrl();
     currentUrl = startUrl;
-    loadingView.setVisibility(View.VISIBLE);
+    showLoading(true);
     mainHandler.postDelayed(loadTimeout, LOAD_TIMEOUT_MS);
     web.loadUrl(startUrl);
   }
@@ -239,6 +242,15 @@ public class MainActivity extends Activity {
       view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
       return WindowInsets.CONSUMED;
     });
+  }
+
+  /** The animation only runs while it is visible. */
+  private void showLoading(boolean show) {
+    loadingView.setVisibility(show ? View.VISIBLE : View.GONE);
+    Drawable animation = ((ImageView) findViewById(R.id.loading_animation)).getDrawable();
+    if (!(animation instanceof Animatable)) return;
+    if (show) ((Animatable) animation).start();
+    else ((Animatable) animation).stop();
   }
 
   private boolean handleUrl(String url) {
@@ -300,7 +312,7 @@ public class MainActivity extends Activity {
 
   private void retry() {
     loadingDone = false;
-    loadingView.setVisibility(View.VISIBLE);
+    showLoading(true);
     errorView.setVisibility(View.GONE);
     progress.setVisibility(View.VISIBLE);
     mainHandler.removeCallbacks(loadTimeout);
@@ -313,7 +325,7 @@ public class MainActivity extends Activity {
     loadingDone = true;
     mainHandler.removeCallbacks(loadTimeout);
     progress.setVisibility(View.GONE);
-    if (loadingView != null) loadingView.setVisibility(View.GONE);
+    showLoading(false);
     errorText.setText(message);
     errorView.setVisibility(View.VISIBLE);
   }

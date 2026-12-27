@@ -87,7 +87,12 @@ try:
     adb("shell", "input", "keyevent", "3")
     time.sleep(4)
     shot("0-launcher-icon")
+    # Video of a cold start, to judge the loading animation.
+    recorder = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "10", "--size", "540x1200", "/sdcard/launch.mp4"])
+    time.sleep(1)
     launch()
+    recorder.wait(timeout=60)
+    adb("pull", "/sdcard/launch.mp4", f"{OUT}/launch.mp4", check=False)
     wait_for("Enter the ring", "1-login-screen")
     login("nobody@example.com", "wrong-password-1")
     wait_for("Invalid login credentials", "2-wrong-password")

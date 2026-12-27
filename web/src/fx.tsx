@@ -7,32 +7,41 @@ import { applyTheme, currentTheme } from './theme';
 
 const INK = '#14090a';
 
-export function Glove({ color = '#ff3b2f', className }: { color?: string; className?: string }) {
+const MITT = 'M34 27C40 9 82 1 102 19c16 15 16 45 2 58-15 14-52 13-70 0z';
+
+export function Glove({ color = '#ff3b2f', shade = '#b91d12', className }: { color?: string; shade?: string; className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 120 100" aria-hidden>
+    <svg className={className} viewBox="0 0 120 96" aria-hidden>
       <g stroke={INK} strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">
-        <rect x="6" y="34" width="30" height="40" rx="7" fill="#fff4dc" />
-        <path d="M16 34v40M26 34v40" fill="none" strokeWidth="3" />
-        <path d="M34 28C46 8 92 6 108 30c12 20 6 48-20 56-20 6-42 4-54-10z" fill={color} />
-        <path d="M58 52c2-14 30-16 32-2 1 12-14 18-32 14" fill={color} />
-        <path d="M82 22c10 2 16 8 18 16" fill="none" stroke="#fff" strokeWidth="6" />
+        <path d="M12 28h22v48H12c-5 0-8-3-8-8V36c0-5 3-8 8-8z" fill="#fff4dc" />
+        <path d="M5 45h29M5 59h29" fill="none" stroke={color} strokeWidth="5" />
+        <path d="M12 28h22v48H12c-5 0-8-3-8-8V36c0-5 3-8 8-8z" fill="none" />
+        <path d={MITT} fill={color} stroke="none" />
+        {/* Shadow along the bottom and front, highlight on top: one light from the upper left. */}
+        <path d="M34 77c18 13 55 14 70 0 14-13 14-43-2-58 8 20 2 40-14 48-16 9-38 8-54-1z" fill={shade} stroke="none" />
+        <path d={MITT} fill="none" />
+        <path d="M46 47c0-13 28-17 36-5 7 11-2 22-16 20-8-1-14-3-20-6" fill={color} />
+        <path d="M50 18c9-5 21-6 31-3" fill="none" stroke="#fff" strokeWidth="6" />
+        <path d="M91 19l3 2" fill="none" stroke="#fff" strokeWidth="6" />
       </g>
     </svg>
   );
 }
 
-export function Burst({ className, text }: { className?: string; text?: string }) {
+const BLUE = { color: '#2f6bff', shade: '#1a3fb0' };
+
+export function Burst({ className, text, fill = '#ffc531' }: { className?: string; text?: string; fill?: string }) {
   return (
     <svg className={className} viewBox="0 0 100 100" aria-hidden>
       <polygon
         points="50,2 60,24 82,10 77,35 98,42 79,55 95,76 68,71 66,97 50,78 33,96 31,71 5,77 21,55 2,42 24,35 18,10 40,24"
-        fill="#ffc531"
+        fill={fill}
         stroke={INK}
         strokeWidth="4"
         strokeLinejoin="round"
       />
       {text && (
-        <text x="50" y="58" textAnchor="middle" fontSize="21" fill={INK} fontFamily="'Lilita One', sans-serif">
+        <text x="50" y="58" textAnchor="middle" fontSize="25" fill="#ea3424" stroke={INK} strokeWidth="4" paintOrder="stroke" strokeLinejoin="round" fontFamily="'Lilita One', sans-serif">
           {text}
         </text>
       )}
@@ -40,33 +49,64 @@ export function Burst({ className, text }: { className?: string; text?: string }
   );
 }
 
-/** Two gloves trading punches into an impact star. */
+function Bag() {
+  return (
+    <svg viewBox="0 0 80 170" aria-hidden>
+      <g stroke={INK} strokeWidth="4.5" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M40 2v24M40 24 18 48M40 24l22 24" fill="none" strokeWidth="8" />
+        <path d="M40 2v24M40 24 18 48M40 24l22 24" fill="none" stroke="#fff4dc" strokeWidth="2.5" strokeDasharray="1 5" />
+        <rect x="9" y="46" width="62" height="118" rx="15" fill="#ffc531" />
+        <path d="M54 48v114h4c7 0 11-5 11-11V59c0-7-4-11-11-11z" fill="#e0940f" stroke="none" />
+        <path d="M9 72h62M9 138h62" fill="none" strokeWidth="12" />
+        <path d="M11 72h58M11 138h58" fill="none" stroke="#fff4dc" strokeWidth="4" strokeLinecap="butt" />
+        <path d="M20 88v24" fill="none" stroke="#fff" strokeWidth="5" />
+        <rect x="9" y="46" width="62" height="118" rx="15" fill="none" />
+      </g>
+    </svg>
+  );
+}
+
+function Sparks({ className }: { className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 100 100" aria-hidden>
+      <g stroke={INK} strokeWidth="3" strokeLinejoin="round">
+        <path d="M12 20l5 9 9 3-8 6 1 10-8-6-9 3 3-9-6-8 10 1z" fill="#fff4dc" />
+        <path d="M80 6l4 7 8 2-6 6 1 8-7-4-7 4 1-8-6-6 8-2z" fill="#ffc531" />
+        <circle cx="90" cy="58" r="5" fill="#fff" />
+        <circle cx="22" cy="78" r="4" fill="#ffc531" />
+        <circle cx="66" cy="92" r="5" fill="#fff4dc" />
+      </g>
+    </svg>
+  );
+}
+
+/** A one-two on a heavy bag. Each part is its own layer, so only transforms and opacity animate. */
 export function PunchLoader({ label = 'Warming up…', full = false }: { label?: string; full?: boolean }) {
   return (
     <div className={`punch${full ? ' full' : ''}`} role="status">
-      <div className="punch-stage">
-        <Glove className="punch-l" />
-        <Burst className="punch-hit" text="POW!" />
-        <div className="punch-r">
-          <Glove color="#2f6bff" />
-        </div>
+      {full && <div className="punch-logo" aria-hidden>FIGHT<em>FINDER</em></div>}
+      <div className="punch-stage" aria-hidden>
+        <div className="punch-ring" />
+        <div className="punch-bag"><Bag /></div>
+        <Burst className="punch-star one" fill="#fff4dc" />
+        <div className="punch-glove jab"><i /><Glove {...BLUE} /></div>
+        <div className="punch-glove cross"><i /><Glove /></div>
+        <Burst className="punch-star two" text="POW!" fill="#fff4dc" />
+        <Sparks className="punch-sparks" />
       </div>
       <div className="punch-label">{label}</div>
     </div>
   );
 }
 
+/** Touching gloves, the greeting before a round. */
 export function HeroArt() {
   return (
     <div className="hero-art" aria-hidden>
       <Burst className="hero-burst" />
-      <Glove className="hero-glove one" />
-      <div className="hero-glove two">
-        <Glove color="#2f6bff" />
-      </div>
-      <span className="spark s1">✦</span>
-      <span className="spark s2">✦</span>
-      <span className="spark s3">✦</span>
+      <Sparks className="hero-sparks" />
+      <div className="hero-glove one"><Glove /></div>
+      <div className="hero-glove two"><Glove {...BLUE} /></div>
     </div>
   );
 }
