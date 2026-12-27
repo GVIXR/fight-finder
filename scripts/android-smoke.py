@@ -104,6 +104,10 @@ try:
     wait_for("switch to light mode", "9-profile-dark", timeout=20)
     tap(lambda n: label(n).strip().endswith("discover"))
     wait_for("open to sparring", "10-discover-dark", timeout=30)
+    # Home screen, so the launcher icon is on camera for a visual check.
+    adb("shell", "input", "keyevent", "3")
+    time.sleep(4)
+    shot("11-launcher-icon")
     print("ALL PASS")
 finally:
     with open(f"{OUT}/logcat.txt", "wb") as f:
