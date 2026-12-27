@@ -19,7 +19,6 @@ android {
     minSdk 24
     targetSdk 36
     versionCode 9
-    versionCode 9
     versionName '1.4.3'
     buildConfigField "String", "PWA_URL", "\"${pwaUrl}\""
   }
