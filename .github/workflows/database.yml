@@ -1,0 +1,30 @@
+name: Update database
+
+# Applies new files in supabase/migrations to the live Supabase project.
+# Started by hand only. Needs the repository secret DATABASE_URL (Session pooler address).
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q "psycopg[binary]==3.*"
+      - name: Apply migrations
+        run: /tmp/venv/bin/python scripts/supabase-apply.py
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PGSSLMODE: require
