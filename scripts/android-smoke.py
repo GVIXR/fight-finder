@@ -85,6 +85,12 @@ try:
     adb("install", "-r", APK)
     launch()
     wait_for("Enter the ring", "1-login-screen")
+    # Launcher icon is visible before any login, so it is checked even without credentials.
+    adb("shell", "input", "keyevent", "3")
+    time.sleep(4)
+    shot("2-launcher-icon")
+    adb("shell", "input", "keyevent", "4")
+    time.sleep(2)
     login("nobody@example.com", "wrong-password-1")
     wait_for("Invalid login credentials", "2-wrong-password")
     # Launcher icon, checked before the optional login so it runs even without credentials.

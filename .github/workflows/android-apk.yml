@@ -142,8 +142,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Run the app on an emulator
         env:
-          SMOKE_EMAIL: ${{ inputs.smoke_email }}
-          SMOKE_PASSWORD: ${{ inputs.smoke_password }}
+          SMOKE_EMAIL: ${{ inputs.smoke_email || "nobody@example.com" }}
+          SMOKE_PASSWORD: ${{ inputs.smoke_password || "wrong-password-1" }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 30
