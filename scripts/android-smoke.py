@@ -84,9 +84,13 @@ def login(email, password):
 try:
     adb("install", "-r", APK)
     # Launcher icon, captured before any login so it works without credentials.
+    # The app drawer shows it; the home screen alone does not.
     adb("shell", "input", "keyevent", "3")
-    time.sleep(4)
+    time.sleep(3)
+    adb("shell", "input", "swipe", "540", "1900", "540", "400", "300")
+    time.sleep(3)
     shot("0-launcher-icon")
+    adb("shell", "input", "keyevent", "3")
     # Video of a cold start, to judge the loading animation. The CI emulator turns animations off.
     adb("shell", "settings", "put", "global", "animator_duration_scale", "1")
     recorder = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "10", "--size", "540x1200", "/sdcard/launch.mp4"])

@@ -1,6 +1,6 @@
 /* Fight Finder service worker: network-first for navigations (fallback to cached shell),
    cache-first for static assets, network for API. Bump CACHE when shipping shell changes. */
-const CACHE = 'fight-finder-v3';
+const CACHE = 'fight-finder-v4';
 const CORE = [
   '/',
   '/index.html',
