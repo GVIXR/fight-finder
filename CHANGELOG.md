@@ -27,7 +27,7 @@ Versioning: 0.1.0 (MVP, initial public dev release).
 - Unblocking someone reopened the old chat. A lost connection replaced the open chat with an error.
 - Fighters who are not open to sparring could still receive requests.
 - A crew owner could leave the crew without an owner.
-- App icons: red star on a cream card, now valid on Android, where the icon was an empty dark square.
+- App icons: new comic-style glove punching out of a burst, valid on Android, where the icon was an empty dark square.
 - The "verify your email" banner goes away when you return to the app after verifying.
 - Security updates for react-router, vite and vitest.
 - **Password reset:** works with Supabase reset links and with the e-mailed code (needed in the

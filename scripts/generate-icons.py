@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Generates every app icon (web SVG/PNG and Android vectors) from the red star on a cream card.
+"""Generates every app icon (web SVG/PNG and Android vectors): a glove punching out of a comic burst.
 
-Android vectors are not SVG: <g>, <rect>, transform and fill="" are ignored there. Edit the shapes here.
-
+The glove comes from web/src/artwork.json. Android vectors are not SVG: <g>, <rect>, transform and
+fill="" are ignored there, so edit the shapes here and run this script.
 Run: python3 scripts/generate-icons.py (requires `pip install playwright` and Chromium).
 """
+import json
+import math
+import random
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -12,47 +15,106 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / 'web' / 'public'
 RES = ROOT / 'android' / 'app' / 'src' / 'main' / 'res'
-DARK, RED, CREAM = '#0b0f14', '#e11d2e', '#fff4e2'
+ART = json.loads((ROOT / 'web' / 'src' / 'artwork.json').read_text())
+INK, CREAM, YELLOW, BLUE, LIGHT_BLUE, NAVY = '#14090a', '#fff4dc', '#ffc531', '#1f5bff', '#3f7bff', '#0f2f9e'
+C = 54  # centre of the 108-unit canvas; Android always shows the middle 66 units
+IDENTITY = (0, 0, 1, 0)
 
-# (scale, x, y) on a 108-unit canvas; the art stays inside the area Android always shows.
-CARD, STAR = (0.12, 23.28, 23.28), (0.264, -20.45, 8.59)
-STAR_PATH = ('M250,118c-12,0 -22,10 -22,22l4,20l-22,12l22,12l-4,20c0,12 10,22 22,22l20,-4l12,22l12,-22l20,4c12,0 22,-10 22,-22'
-             'l-4,-20l22,-12l-22,-12l4,-20c0,-12 -10,-22 -22,-22l-20,4l-12,-22l-12,22l-20,-4z')
-# (group, path, fill)
-SHAPES = [
-    (CARD, 'M118,34H394A84,84 0 0 1 478,118V394A84,84 0 0 1 394,478H118A84,84 0 0 1 34,394V118A84,84 0 0 1 118,34Z', CREAM),
-    (STAR, STAR_PATH, RED),
+
+def burst(points, outer, inner, seed):
+    """Comic explosion with curved sides."""
+    rnd = random.Random(seed)
+    tips = [(2 * math.pi * i / points - math.pi / 2 + rnd.uniform(-.07, .07), outer * rnd.uniform(.84, 1.1)) for i in range(points)]
+
+    def at(angle, r):
+        return f'{C + r * math.cos(angle):.2f},{C + r * math.sin(angle):.2f}'
+    d = f'M{at(*tips[0])}'
+    for i, (a, _) in enumerate(tips):
+        b, r = tips[(i + 1) % points]
+        b += 2 * math.pi if b < a else 0
+        d += f'Q{at(a + (b - a) * .27, inner * 1.04)} {at((a + b) / 2, inner)}Q{at(a + (b - a) * .73, inner * 1.04)} {at(b, r)}'
+    return d + 'Z'
+
+
+def rays(count):
+    d = ''
+    for i in range(count):
+        a = 2 * math.pi * i / count + .1
+        b = a + math.pi / count
+        d += f'M{C},{C}L{C + 90 * math.cos(a):.2f},{C + 90 * math.sin(a):.2f}L{C + 90 * math.cos(b):.2f},{C + 90 * math.sin(b):.2f}Z'
+    return d
+
+
+def halftone(step=4.4, biggest=1.75):
+    """Dots that grow towards the corners, in chunks because Android limits the length of one path."""
+    dots = []
+    for row in range(int(108 / step * 2) + 1):
+        for col in range(int(108 / step) + 1):
+            x, y = col * step + (step / 2 if row % 2 else 0), row * step / 2
+            r = biggest * min(1, (math.hypot(x - C, y - C) - 32) / 24)
+            if r > .25:
+                dots.append(f'M{x - r:.2f},{y:.2f}a{r:.2f},{r:.2f} 0 1 0 {2 * r:.2f},0a{r:.2f},{r:.2f} 0 1 0 {-2 * r:.2f},0Z')
+    return [''.join(dots[i:i + 130]) for i in range(0, len(dots), 130)]
+
+
+# A shape is (placement, path, fill, stroke, width); a placement is (x, y, scale, rotation).
+def glove_at(dx=0.0, dy=0.0):
+    return (C + dx, C + dy, .24, -62)
+
+
+def shape(place, d, fill=None, stroke=None, width=0):
+    return (place, d, fill, stroke, width)
+
+
+RED = ART['palettes']['red']
+OUTLINES = [s['d'] for s in ART['glove'] if 'line' in s]
+CUFF, MITT, THUMB = OUTLINES[1], OUTLINES[3], OUTLINES[4]
+BIG, SMALL = burst(11, 34.5, 23, 4), burst(11, 26.5, 17.5, 4)
+BACKGROUND = [shape(IDENTITY, 'M0,0h108v108h-108z', BLUE), shape(IDENTITY, rays(14), LIGHT_BLUE), *(shape(IDENTITY, d, NAVY) for d in halftone())]
+FOREGROUND = [
+    shape(IDENTITY, BIG, YELLOW, INK, 5), shape(IDENTITY, BIG, YELLOW), shape(IDENTITY, SMALL, CREAM),
+    *(shape(glove_at(2, 2.4), d, INK, INK, 9) for d in (CUFF, MITT)),
+    *(shape(glove_at(), s['d'], RED.get(s.get('fill')), INK if 'line' in s else None, s.get('line', 0) * 1.15) for s in ART['glove']),
 ]
-MONO = [((0.33, -39.06, -2.76), STAR_PATH, '#ffffff')]  # themed icons are a single colour
+# Themed icons are a single colour, so the glove is drawn as an outline.
+MONO = [shape((C, C, .26, -62), d, None, '#ffffff', 13) for d in OUTLINES[:5]]
 
 
-def svg(body_scale=1.0, radius=0):
-    shapes = ''.join(
-        f'<path transform="translate({x} {y}) scale({s})" d="{d}" fill="{fill}"/>'
-        for (s, x, y), d, fill in SHAPES)
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">'
-            f'<rect width="108" height="108" rx="{radius}" fill="{DARK}"/>'
-            f'<g transform="translate(54 54) scale({body_scale}) translate(-54 -54)">{shapes}</g></svg>\n')
+def svg(crop, radius=0):
+    out = ''
+    for (x, y, s, r), d, fill, stroke, w in [*BACKGROUND, *FOREGROUND]:
+        place = '' if (x, y, s, r) == IDENTITY else f' transform="translate({x} {y}) rotate({r}) scale({s}) translate(-125 -90)"'
+        line = f' stroke="{stroke}" stroke-width="{w:.3g}" stroke-linejoin="round" stroke-linecap="round"' if stroke else ''
+        out += f'<path{place} fill="{fill or "none"}"{line} d="{d}"/>'
+    size, o = 108 - 2 * crop, crop
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="{o} {o} {size} {size}">'
+            f'<clipPath id="c"><rect x="{o}" y="{o}" width="{size}" height="{size}" rx="{radius}"/></clipPath><g clip-path="url(#c)">{out}</g></svg>\n')
 
 
-def vector(shapes, size=108, background=False, scale=1.0):
+def vector(shapes, dp=108, crop=0):
+    size = 108 - 2 * crop
     out = ['<?xml version="1.0" encoding="utf-8"?>', '<!-- Generated by scripts/generate-icons.py -->',
            '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
-           f'  android:width="{size}dp" android:height="{size}dp"', '  android:viewportWidth="108" android:viewportHeight="108">']
-    if background:
-        out.append(f'  <path android:fillColor="{DARK}" android:pathData="M0,0h108v108h-108z" />')
-    out.append(f'  <group android:pivotX="54" android:pivotY="54" android:scaleX="{scale}" android:scaleY="{scale}">')
-    for (s, x, y), d, fill in shapes:
-        out += [f'    <group android:translateX="{x}" android:translateY="{y}" android:scaleX="{s}" android:scaleY="{s}">',
-                f'      <path android:fillColor="{fill}" android:pathData="{d}" />', '    </group>']
-    return '\n'.join([*out, '  </group>', '</vector>', ''])
+           f'  android:width="{dp}dp" android:height="{dp}dp" android:viewportWidth="{size}" android:viewportHeight="{size}">',
+           f'<group android:translateX="{-crop}" android:translateY="{-crop}">']
+    for (x, y, s, r), d, fill, stroke, w in shapes:
+        attrs = f'android:fillColor="{fill}" ' if fill else ''
+        if stroke:
+            attrs += f'android:strokeColor="{stroke}" android:strokeWidth="{w:.3g}" android:strokeLineJoin="round" android:strokeLineCap="round" '
+        body = f'<path {attrs}android:pathData="{d}" />'
+        if (x, y, s, r) != IDENTITY:
+            body = (f'<group android:translateX="{x}" android:translateY="{y}" android:scaleX="{s}" android:scaleY="{s}" android:rotation="{r}">'
+                    f'<group android:translateX="-125" android:translateY="-90">{body}</group></group>')
+        out.append(body)
+    return '\n'.join([*out, '</group>', '</vector>', ''])
 
 
-(PUBLIC / 'icon.svg').write_text(svg(1.75, 24))
-(PUBLIC / 'icon-maskable.svg').write_text(svg(1.15))
-(RES / 'drawable' / 'ic_launcher_foreground.xml').write_text(vector(SHAPES))
+(PUBLIC / 'icon.svg').write_text(svg(14, 18))
+(PUBLIC / 'icon-maskable.svg').write_text(svg(9))
+(RES / 'drawable' / 'ic_launcher_background.xml').write_text(vector(BACKGROUND))
+(RES / 'drawable' / 'ic_launcher_foreground.xml').write_text(vector(FOREGROUND))
 (RES / 'drawable' / 'ic_launcher_monochrome.xml').write_text(vector(MONO))
-(RES / 'mipmap-anydpi' / 'ic_launcher.xml').write_text(vector(SHAPES, 48, True, 1.6))
+(RES / 'mipmap-anydpi' / 'ic_launcher.xml').write_text(vector([*BACKGROUND, *FOREGROUND], 48, 14))
 
 with sync_playwright() as p:
     page = p.chromium.launch().new_page()

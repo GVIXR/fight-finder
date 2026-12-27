@@ -4,6 +4,7 @@
 It shows while the WebView starts, so both must look alike: change them together.
 Run: python3 scripts/generate-loading.py (requires `pip install fonttools brotli` and `npm ci`).
 """
+import json
 import math
 from pathlib import Path
 
@@ -14,11 +15,10 @@ from fontTools.ttLib import TTFont
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / 'android' / 'app' / 'src' / 'main' / 'res' / 'drawable'
 FONT = TTFont(ROOT / 'node_modules' / '@fontsource' / 'lilita-one' / 'files' / 'lilita-one-latin-400-normal.woff2')
-INK, CREAM, YELLOW, RED, BLUE = '#14090a', '#fff4dc', '#ffc531', '#ff3b2f', '#2f6bff'
+INK, CREAM, YELLOW = '#14090a', '#fff4dc', '#ffc531'
 BEAT = 1600  # ms, same as --beat in styles.css
-MITT = 'M34,27C40,9 82,1 102,19c16,15 16,45 2,58c-15,14 -52,13 -70,0z'
-CUFF = 'M12,28h22v48H12c-5,0 -8,-3 -8,-8V36c0,-5 3,-8 8,-8z'
-BURST = 'M50,2L60,24L82,10L77,35L98,42L79,55L95,76L68,71L66,97L50,78L33,96L31,71L5,77L21,55L2,42L24,35L18,10L40,24z'
+ART = json.loads((ROOT / 'web' / 'src' / 'artwork.json').read_text())
+BURST = ART['burst']
 BAG = 'M24,46h32a15,15 0 0 1 15,15v88a15,15 0 0 1 -15,15h-32a15,15 0 0 1 -15,-15v-88a15,15 0 0 1 15,-15z'
 
 
@@ -47,12 +47,9 @@ def text_path(text, size, x, y):
     return out
 
 
-def glove(color, shade):
-    return '\n'.join([
-        path(CUFF, CREAM), path('M5,45h29M5,59h29', None, color, 5), path(CUFF, None, INK, 5), path(MITT, color),
-        path('M34,77c18,13 55,14 70,0c14,-13 14,-43 -2,-58c8,20 2,40 -14,48c-16,9 -38,8 -54,-1z', shade), path(MITT, None, INK, 5),
-        path('M46,47c0,-13 28,-17 36,-5c7,11 -2,22 -16,20c-8,-1 -14,-3 -20,-6', color, INK, 5),
-        path('M50,18c9,-5 21,-6 31,-3M91,19l3,2', None, '#ffffff', 6)])
+def glove(palette):
+    colors = ART['palettes'][palette]
+    return '\n'.join(path(p['d'], colors.get(p.get('fill')), INK if 'line' in p else None, p.get('line', 0)) for p in ART['glove'])
 
 
 def bag():
@@ -86,8 +83,8 @@ stage = '\n'.join([
     path(circle(155, 105, 91), '#a81c12'), path(rays(155, 105, 91), '#8f160e'), path(circle(155, 105, 91), None, INK, 5),
     layer('bag', 124, 2, 1.1, 168, 4, bag()),
     layer('star_one', 96, 44, 0.78, 135, 83, path(BURST, CREAM, INK, 4)),
-    layer('jab', 12, 58, 92 / 120, 95, 95, glove(BLUE, '#1a3fb0')),
-    layer('cross', 0, 108, 104 / 120, 94, 150, glove(RED, '#b91d12')),
+    layer('jab', 12, 58, 92 / 240, 95, 95, glove('blue')),
+    layer('cross', 0, 108, 104 / 240, 94, 150, glove('red')),
     layer('star_two', 82, -4, 1.18, 141, 55, '\n'.join([path(BURST, CREAM, INK, 4), path(pow_text, None, INK, 4), path(pow_text, '#ea3424')])),
 ])
 

@@ -1,6 +1,6 @@
 # Handoff
 
-For whoever continues this project, person or AI. State on 27 December 2026, version 1.5.0.
+For whoever continues this project, person or AI. State on 27 December 2026, version 1.6.0.
 Tick items off here as they are done.
 
 ## Start here
@@ -63,7 +63,8 @@ Work through these in order. The code for all of them is already on `main`.
   test in `supabase/tests/test_api.py`.
 - Clients must not get direct table access. Never return e-mail, birth date or coordinates of others.
 - Feedback stays hidden until three different partners have answered.
-- Edit icons only in `scripts/generate-icons.py`, then run it. Android vectors are not SVG.
+- The gloves are drawn once, in `web/src/artwork.json`. After a change run `scripts/generate-icons.py`
+  and `scripts/generate-loading.py`. Never edit the generated icons by hand: Android vectors are not SVG.
 - The punch animation exists twice: `PunchLoader` (web) and `scripts/generate-loading.py` (native Android). Change both.
 - Raise `versionCode` in `android/app/build.gradle` for every APK you hand out.
 - Never commit passwords, keys or `DATABASE_URL`. This repository and its Actions logs are public.

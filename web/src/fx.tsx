@@ -1,45 +1,32 @@
 import { useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UnreadContext } from './notifications';
+import art from './artwork.json';
 import { applyTheme, currentTheme } from './theme';
 
 /** Cartoon artwork, punch loader and icons. All inline SVG so it works offline inside the APK. */
 
 const INK = '#14090a';
 
-const MITT = 'M34 27C40 9 82 1 102 19c16 15 16 45 2 58-15 14-52 13-70 0z';
+type Palette = keyof typeof art.palettes;
 
-export function Glove({ color = '#ff3b2f', shade = '#b91d12', className }: { color?: string; shade?: string; className?: string }) {
+export function Glove({ palette = 'red', className }: { palette?: Palette; className?: string }) {
+  const colors: Record<string, string> = art.palettes[palette];
   return (
-    <svg className={className} viewBox="0 0 120 96" aria-hidden>
-      <g stroke={INK} strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">
-        <path d="M12 28h22v48H12c-5 0-8-3-8-8V36c0-5 3-8 8-8z" fill="#fff4dc" />
-        <path d="M5 45h29M5 59h29" fill="none" stroke={color} strokeWidth="5" />
-        <path d="M12 28h22v48H12c-5 0-8-3-8-8V36c0-5 3-8 8-8z" fill="none" />
-        <path d={MITT} fill={color} stroke="none" />
-        {/* Shadow along the bottom and front, highlight on top: one light from the upper left. */}
-        <path d="M34 77c18 13 55 14 70 0 14-13 14-43-2-58 8 20 2 40-14 48-16 9-38 8-54-1z" fill={shade} stroke="none" />
-        <path d={MITT} fill="none" />
-        <path d="M46 47c0-13 28-17 36-5 7 11-2 22-16 20-8-1-14-3-20-6" fill={color} />
-        <path d="M50 18c9-5 21-6 31-3" fill="none" stroke="#fff" strokeWidth="6" />
-        <path d="M91 19l3 2" fill="none" stroke="#fff" strokeWidth="6" />
+    <svg className={className} viewBox="0 0 240 180" overflow="visible" aria-hidden>
+      <g strokeLinejoin="round" strokeLinecap="round">
+        {(art.glove as { d: string; fill?: string; line?: number }[]).map((s, i) => (
+          <path key={i} d={s.d} fill={s.fill ? colors[s.fill] : 'none'} stroke={s.line ? INK : undefined} strokeWidth={s.line} />
+        ))}
       </g>
     </svg>
   );
 }
 
-const BLUE = { color: '#2f6bff', shade: '#1a3fb0' };
-
 export function Burst({ className, text, fill = '#ffc531' }: { className?: string; text?: string; fill?: string }) {
   return (
     <svg className={className} viewBox="0 0 100 100" aria-hidden>
-      <polygon
-        points="50,2 60,24 82,10 77,35 98,42 79,55 95,76 68,71 66,97 50,78 33,96 31,71 5,77 21,55 2,42 24,35 18,10 40,24"
-        fill={fill}
-        stroke={INK}
-        strokeWidth="4"
-        strokeLinejoin="round"
-      />
+      <path d={art.burst} fill={fill} stroke={INK} strokeWidth="4" strokeLinejoin="round" />
       {text && (
         <text x="50" y="58" textAnchor="middle" fontSize="25" fill="#ea3424" stroke={INK} strokeWidth="4" paintOrder="stroke" strokeLinejoin="round" fontFamily="'Lilita One', sans-serif">
           {text}
@@ -89,7 +76,7 @@ export function PunchLoader({ label = 'Warming up…', full = false }: { label?:
         <div className="punch-ring" />
         <div className="punch-bag"><Bag /></div>
         <Burst className="punch-star one" fill="#fff4dc" />
-        <div className="punch-glove jab"><i /><Glove {...BLUE} /></div>
+        <div className="punch-glove jab"><i /><Glove palette="blue" /></div>
         <div className="punch-glove cross"><i /><Glove /></div>
         <Burst className="punch-star two" text="POW!" fill="#fff4dc" />
         <Sparks className="punch-sparks" />
@@ -106,7 +93,7 @@ export function HeroArt() {
       <Burst className="hero-burst" />
       <Sparks className="hero-sparks" />
       <div className="hero-glove one"><Glove /></div>
-      <div className="hero-glove two"><Glove {...BLUE} /></div>
+      <div className="hero-glove two"><Glove palette="blue" /></div>
     </div>
   );
 }
