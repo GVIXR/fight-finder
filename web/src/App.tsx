@@ -115,7 +115,7 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<LoginPage onAuthed={refresh} />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage onAuthed={refresh} />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         {me && (
