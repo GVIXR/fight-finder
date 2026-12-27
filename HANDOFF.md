@@ -16,7 +16,7 @@ Work through these in order. The code for all of them is already on `main`.
 
 - [ ] **1. Update the live database. Do this before anyone installs 1.4.x:** its new screens fail without it.
   - Project `wtyrfguedysnuawqgnit`. Pending when this was written: `20261227000000_sessions_and_safety`,
-    `20261227000001_avatars` and `20261228000000_crew_links`. They only add to the schema; older apps keep working.
+    `20261227000001_avatars`, `20261229000000_candidates_active_match` and `20261229000001_crew_links`. They only add to the schema; older apps keep working.
   - Check first whether they were applied by hand since:
     `select version from supabase_migrations.schema_migrations order by 1;`
   - Either run the **Update database** workflow on `main` (`.github/workflows/database.yml`). It needs
@@ -24,7 +24,7 @@ Work through these in order. The code for all of them is already on `main`.
     work from GitHub. The secret exists, but nobody has confirmed its value.
   - Or run `DATABASE_URL=... python3 scripts/supabase-apply.py`. It skips what is already recorded.
   - Do not paste the migration files into the SQL editor without also recording their versions.
-  - Done when: the query above lists all three versions.
+  - Done when: the query above lists all four versions.
 - [ ] **2. Reset-password e-mail.** Supabase → Authentication → Email Templates → Reset Password: add
   `{{ .Token }}`. Text and details: `docs/supabase/PASSWORD-RESET.md`. Without it Android users cannot
   reset their password.

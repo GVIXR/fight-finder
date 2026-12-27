@@ -350,6 +350,9 @@ def test_suggestions_skip_current_partners(db):
     m = match(a, b)
     api(c, "POST", "/sparring/requests", {"addresseeId": a.id, "safetyAck": True})
     assert suggested() == set()
+    # Having a partner does not hide someone from everybody else.
+    others = {x["fighter"]["id"] for x in api(User(db), "GET", "/matching/candidates", {"limit": "50"})["candidates"]}
+    assert {a.id, b.id} <= others
     api(a, "POST", f"/sparring/matches/{m}/end")
     assert suggested() == {b.id}
 

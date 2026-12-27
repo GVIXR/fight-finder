@@ -1,4 +1,5 @@
--- Crew photo, social links and editing; reports for crews; match suggestions without current partners.
+-- Crew photo, social links and editing; reports for crews. Match suggestions leave out your own partners
+-- and open requests, but no longer hide someone from everybody because they have one active match.
 -- public.api() handles the routes below and passes the rest to the previous version, app.api_v2().
 alter table public.communities
   add column links jsonb not null default '{}' check (jsonb_typeof(links) = 'object'),
