@@ -51,8 +51,9 @@ Work through these in order. The code for all of them is already on `main`.
 ## Open: code
 
 - [ ] Session reminders (for example with `pg_cron`), best together with push.
-- [ ] Match suggestions still include fighters you already have an active match with; challenging them
-  only returns an error. Filter them out in the `GET /matching/candidates` route.
+- [x] **Match suggestions exclude fighters in an active match.** Fixed in
+  `20261229000000_candidates_active_match.sql`; PR #9 merged, CI green. Test:
+  `test_candidates_exclude_fighters_in_active_match`.
 - [ ] Organizer verification. The badge says "Organizer" because nobody checks it.
 - [ ] Women-only visibility, map view, live chat instead of polling every 5 seconds.
 - [ ] Decide whether `server/` can go. It still serves the web files in the Docker image. It carries the
