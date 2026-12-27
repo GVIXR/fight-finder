@@ -12,6 +12,12 @@ export interface Fighter {
   joinedAt: string;
   isAdmin?: boolean;
   emailVerified?: boolean;
+  /** Own account only: whether a location is saved. */
+  hasLocation?: boolean;
+  /** Path in the public `avatars` bucket. */
+  avatar?: string | null;
+  /** Feedback summary, present once three different partners answered. */
+  trust?: { partners: number; showedUpPct: number; feltSafePct: number | null } | null;
   /** Distance band only — exact coordinates/never raw km are exposed by the API. */
   distanceBand?: string;
   fighter: {
@@ -111,10 +117,20 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
 }
 
 async function me(): Promise<Fighter> {
-  return (await request<{ user: Fighter }>('GET', '/auth/me')).user;
+  const { user, location } = await request<{ user: Fighter; location: { lat: number | null } }>('GET', '/auth/me');
+  return { ...user, hasLocation: location.lat != null };
+}
+
+export function photoUrl(path: string): string {
+  return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+}
+
+async function removePhotoFile(path: string) {
+  await supabase.storage.from('avatars').remove([path]).catch(() => {});
 }
 
 export const api = {
+  me,
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
@@ -156,6 +172,20 @@ export const api = {
     // Sign out other devices, in case someone else knew the old password.
     await supabase.auth.signOut({ scope: 'others' }).catch(() => {});
   },
+  /** Uploads a prepared JPEG (or removes the photo when null) and deletes the previous file. */
+  async setPhoto(photo: Blob | null, previous?: string | null) {
+    let path: string | null = null;
+    if (photo) {
+      const uid = (await supabase.auth.getSession()).data.session?.user.id;
+      // Not crypto.randomUUID(): older Android WebViews do not have it.
+      path = `${uid}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}.jpg`;
+      const { error } = await supabase.storage.from('avatars').upload(path, photo, { contentType: 'image/jpeg' });
+      if (error) throw new ApiError(0, 'upload_failed', 'Could not upload the photo. Please try again.');
+    }
+    await request('PUT', '/fighters/me/avatar', { path });
+    if (previous) await removePhotoFile(previous);
+  },
+  removePhotoFile,
   async logout() {
     await supabase.auth.signOut();
   },

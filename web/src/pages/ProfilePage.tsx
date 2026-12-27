@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, type Fighter } from '../api';
-import { DAYS } from '../format';
-import { toast } from '../App';
-import { PunchLoader, ThemeButton } from '../fx';
+import { Avatar, ListInput, TrustLine } from '../components';
+import { DAYS, DISCIPLINES } from '../format';
+import { preparePhoto } from '../photo';
+import { toast } from '../toast';
+import { Bell, PunchLoader, ThemeButton } from '../fx';
 
 interface AvailabilitySlot {
   day: number;
@@ -44,6 +46,7 @@ const SKILL_LEVELS = ['beginner', 'intermediate', 'advanced', 'pro'];
 
 export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged: () => Promise<void> }) {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const f = me.fighter;
 
   const [publicForm, setPublicForm] = useState({
@@ -61,7 +64,39 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
   );
   const [slots, setSlots] = useState<AvailabilitySlot[]>(f?.availability ?? []);
   const [busy, setBusy] = useState(false);
-  const [view, setView] = useState<'card' | 'edit' | 'settings'>(f?.primaryDiscipline ? 'card' : 'edit');
+  const [view, setView] = useState<'card' | 'edit' | 'settings'>(
+    params.get('view') === 'edit' || !f?.primaryDiscipline ? 'edit' : 'card',
+  );
+  const [blocked, setBlocked] = useState<{ id: number; nickname: string }[]>([]);
+
+  useEffect(() => {
+    if (view === 'settings') api.get<{ blocked: typeof blocked }>('/moderation/blocks').then((d) => setBlocked(d.blocked)).catch(() => {});
+  }, [view]);
+
+  /** Runs a change, then refreshes the profile. */
+  async function change(action: () => Promise<unknown>, done: string) {
+    setBusy(true);
+    try {
+      await action();
+      await onChanged();
+      toast(done);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Failed to save');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveLocation() {
+    const position = await new Promise<GeolocationPosition>((resolve, reject) =>
+      navigator.geolocation.getCurrentPosition(resolve, (e) => reject(new Error(
+        e.code === e.PERMISSION_DENIED ? 'Location permission was denied. Allow it in your settings.' : 'Could not find your location. Try again outdoors or on Wi-Fi.',
+      )), { timeout: 20_000, maximumAge: 600_000 }));
+    // Rounded to about 1 km before it leaves the phone.
+    const round = (n: number) => Math.round(n * 100) / 100;
+    await api.patch('/fighters/me', { lat: round(position.coords.latitude), lng: round(position.coords.longitude) });
+  }
+
 
   async function savePublic(e: FormEvent) {
     e.preventDefault();
@@ -107,10 +142,6 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
     setProfile((p) => ({ ...p, [key]: value }));
   }
 
-  function splitList(v: string): string[] {
-    return v.split(',').map((s) => s.trim()).filter(Boolean);
-  }
-
   async function signOut() {
     await api.logout();
     navigate('/login', { replace: true });
@@ -130,6 +161,7 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
     setDeleteBusy(true);
     try {
       await api.delete('/auth/account', { password: deletePassword });
+      if (me.avatar) await api.removePhotoFile(me.avatar);
       await api.logout();
       toast('Account deleted.');
       navigate('/login', { replace: true });
@@ -163,6 +195,7 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
       <div className="topbar">
         <div className="brand">My <em>corner</em></div>
         <div style={{ display: 'flex', gap: 10 }}>
+          <Bell />
           <ThemeButton />
           <button className="btn sm" onClick={signOut}>Log out</button>
         </div>
@@ -177,7 +210,7 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
       {view === 'card' && (
         <>
           <div className="card fcard">
-            <div className="avatar lg">{me.nickname.slice(0, 2)}</div>
+            <Avatar nickname={me.nickname} photo={me.avatar} size="lg" />
             <div className="name">{me.nickname}</div>
             <div className="card-sub">{[me.city, me.country].filter(Boolean).join(', ') || 'Location not set'}</div>
             <div className="chip-row" style={{ justifyContent: 'center' }}>
@@ -190,6 +223,7 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
               <div><b>{stats?.heightCm ?? '—'}</b>CM</div>
               <div><b>{stats?.experienceYears ?? 0}</b>YEARS</div>
             </div>
+            <TrustLine fighter={me} />
             {me.bio && <p style={{ margin: '0 0 4px' }}>“{me.bio}”</p>}
           </div>
 
@@ -221,6 +255,41 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
 
       {view === 'edit' && (
         <>
+      <div className="card stack">
+        <h2 className="section-title" style={{ margin: 0 }}>Photo and location</h2>
+        <div className="row-between" style={{ justifyContent: 'flex-start' }}>
+          <Avatar nickname={me.nickname} photo={me.avatar} size="lg" />
+          <div className="chip-row" style={{ marginTop: 0 }}>
+            <label className="btn sm">
+              {me.avatar ? 'Change photo' : 'Add photo'}
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file) void change(async () => api.setPhoto(await preparePhoto(file), me.avatar), 'Photo saved');
+                }}
+              />
+            </label>
+            {me.avatar && (
+              <button className="btn ghost sm" onClick={() => change(() => api.setPhoto(null, me.avatar), 'Photo removed')}>Remove photo</button>
+            )}
+          </div>
+        </div>
+        <div className="chip-row">
+          <button className="btn sm" onClick={() => change(saveLocation, 'Location saved')}>
+            📍 {me.hasLocation ? 'Update location' : 'Use my location'}
+          </button>
+          {me.hasLocation && (
+            <button className="btn ghost sm" onClick={() => change(() => api.delete('/fighters/me/location'), 'Location removed')}>Remove location</button>
+          )}
+        </div>
+        <p className="faint" style={{ margin: 0 }}>
+          {me.hasLocation ? 'Location saved. ' : ''}Used to find fighters nearby. Rounded to about 1 km; others only see a distance range.
+        </p>
+      </div>
       <form className="card stack" onSubmit={savePublic}>
         <h2 className="section-title" style={{ margin: 0 }}>Public profile</h2>
         <div className="form-grid">
@@ -253,7 +322,8 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
         <div className="form-grid">
           <div className="field">
             <label htmlFor="f-disc">Primary discipline *</label>
-            <input id="f-disc" className="input" value={profile.primaryDiscipline} onChange={(e) => update('primaryDiscipline', e.target.value)} required />
+            <input id="f-disc" className="input" list="disciplines" value={profile.primaryDiscipline} onChange={(e) => update('primaryDiscipline', e.target.value)} required />
+            <datalist id="disciplines">{DISCIPLINES.map((d) => <option key={d} value={d} />)}</datalist>
           </div>
           <div className="field">
             <label htmlFor="f-level">Skill level</label>
@@ -277,11 +347,11 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
           </div>
           <div className="field">
             <label htmlFor="f-discs">Other disciplines (comma)</label>
-            <input id="f-discs" className="input" value={profile.disciplines.join(', ')} onChange={(e) => update('disciplines', splitList(e.target.value))} />
+            <ListInput id="f-discs" value={profile.disciplines} onChange={(v) => update('disciplines', v)} />
           </div>
           <div className="field">
             <label htmlFor="f-styles">Preferred styles (comma)</label>
-            <input id="f-styles" className="input" value={profile.preferredStyles.join(', ')} onChange={(e) => update('preferredStyles', splitList(e.target.value))} />
+            <ListInput id="f-styles" value={profile.preferredStyles} onChange={(v) => update('preferredStyles', v)} />
           </div>
           <div className="field wide">
             <label htmlFor="f-train">Training types</label>
@@ -358,6 +428,24 @@ export default function ProfilePage({ me, onChanged }: { me: Fighter; onChanged:
           {me.isAdmin && (
             <button className="btn block mb8" onClick={() => navigate('/admin')}>Moderation queue</button>
           )}
+      <div className="card stack">
+        <h2 className="section-title" style={{ margin: 0 }}>Blocked fighters</h2>
+        {blocked.length === 0 && <p className="faint" style={{ margin: 0 }}>You have not blocked anyone.</p>}
+        {blocked.map((b) => (
+          <div key={b.id} className="row-between">
+            <span>{b.nickname}</span>
+            <button
+              className="btn ghost sm"
+              onClick={() => change(async () => {
+                await api.post(`/moderation/blocks/${b.id}/unblock`);
+                setBlocked((list) => list.filter((x) => x.id !== b.id));
+              }, 'Unblocked')}
+            >
+              Unblock
+            </button>
+          </div>
+        ))}
+      </div>
       <form className="card stack" onSubmit={(e) => { e.preventDefault(); void deleteAccount(); }}>
         <h2 className="section-title" style={{ margin: 0 }}>Delete account</h2>
         <p className="faint">

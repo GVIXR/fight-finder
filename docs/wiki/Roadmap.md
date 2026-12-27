@@ -1,5 +1,8 @@
 # Roadmap & Limitations
 
+> Written for 0.1.x. Session planning, feedback, notifications, photos, distance search, the moderation
+> queue and password reset have shipped since; the README has the current list.
+
 ## Now (0.1.x — shipped)
 
 Auth (JWT + rotating refresh, 18+ gate), fighter profiles/discovery with distance bands, matching

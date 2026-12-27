@@ -4,9 +4,8 @@
 
 Fight Finder is a web platform for adult combat-sports practitioners to discover fighters,
 find sparring partners with structured, mutually-consented terms, join crews/clubs, and explore
-organized combat-sports events. Built as a real, testable MVP: a Node/TypeScript API with a
-relational database, a mobile-first React PWA, and a matching engine with full unit + integration
-test coverage.
+organized combat-sports events. It is a mobile-first React PWA and Android app on a Supabase
+backend, where every rule is enforced by one PostgreSQL function that is tested in CI.
 
 > **18+ only.** Contact sport cannot be offered to minors. Sparring requires mutual consent,
 > an agreed ruleset/gear/venue, and a supervised venue. Fight Finder never sanctions bouts,
@@ -56,113 +55,68 @@ tool, not a social feed, and not for under-18 users or unsupervised contact.
 4. **Matching engine** — weighted scoring (discipline 35%, skill parity 25%, weight safety 20%,
    distance 12%, schedule overlap 8%) with explicit flags (skill-gap, weight-gap, far-away,
    no-schedule-overlap) so scores are explainable.
-5. **Messaging** — chat restricted to accepted sparring partners and blocked users, polling-based
-   for the MVP, read receipts, notifications table.
+5. **Sessions and feedback** — partners propose a time and gym, the other one confirms. Afterwards
+   both answer two questions; profiles show a summary from three different partners up.
+   **Messaging** is open only between accepted partners (polling-based).
 6. **Crews / communities** — create/join/leave communities, forum threads and replies, moderation
    (author or owner/moderator can delete posts), join notifications.
-7. **Events** — create events (format, discipline, ruleset, venue, capacity, safety requirements),
-   browse/filter, register with weight (auto waitlist when full), unregister, organizer-only
-   participant lists, 18+ enforcement, capacity/waitlist logic.
-8. **Safety & trust** — JWT access + rotating refresh tokens, scrypt password hashing, server-side
-   authz on every object, block (symmetric effect across discovery/requests/chat/messages),
-   report, rate limiting, input validation (zod), 18+ gate on all contact-sport paths, coarse location.
+7. **Events** — create, edit and cancel events (format, discipline, ruleset, venue, capacity, safety
+   requirements), browse/filter, register with weight, waitlist that moves up automatically,
+   organizer-only participant lists, 18+ enforcement.
+8. **Safety & trust** — Supabase Auth, authorization in the database for every action, block, report
+   (profiles, messages, threads, replies, events) with a moderation queue, per-user rate limits,
+   18+ gate, location rounded to about 1 km and shown only as a distance range.
+   **Notifications** are in-app only; there is no push yet.
 9. **PWA** — installable on Android/desktop, offline shell via service worker (private chat and
    map tiles are deliberately not cached offline).
 
-## Tech stack
-
-- **Monorepo:** npm workspaces (`server`, `web`)
-- **Server:** Node.js ≥ 22.5 (uses `node:sqlite`), TypeScript, Express 4, zod, jose (JWT),
-  node:crypto scrypt for passwords, Vitest + Supertest
-- **Web:** React 18, TypeScript, Vite, react-router-dom, custom design system (no UI framework)
-- **Database:** SQLite (`node:sqlite`) with versioned migrations; documented path to Postgres
-- **Android:** PWA (installable) + optional Trusted Web Activity packaging via Bubblewrap (see
-  `docs/android-packaging.md`). No native Android app in this MVP.
-
-## Architecture overview
+## Tech stack and architecture
 
 ```
-Browser/PWA (React)  ──HTTP/JSON──►  API (Express + TypeScript)
-                                        │
-                        ┌───────────────┼────────────────┐
-                        ▼               ▼                ▼
-                   node:sqlite DB   Auth (JWT)     Matching engine (pure fns)
-                   (migrations)     scrypt hashes   consent + validation
+React app (PWA / Android WebView) ──► Supabase Auth
+                                  ──► public.api(method, path, body) ──► tables (no direct access)
+                                  ──► Storage bucket `avatars`
 ```
 
-Key design decisions:
+- **Web:** React 18, TypeScript, Vite, react-router-dom, custom design system
+- **Backend:** Supabase. `supabase/migrations/` holds the schema and all business rules. Clients
+  cannot read tables: row level security is on without policies, and everything goes through
+  `public.api()`.
+- **Android:** a small native shell (`android/`) with the web app bundled inside the APK
+- **`server/`:** the previous Express + SQLite backend. The app no longer uses its API; it remains
+  as the static web host in the Docker image. `docs/architecture.md`, `docs/api.md` and
+  `docs/security.md` still describe that backend.
 
-- **Server-authoritative everything.** All authorization happens server-side per object; the
-  client never decides "can I accept this?".
-- **Consent as data.** A sparring request has a status and roles; acceptance is explicit and only
-  the addressee can accept; ending a match is allowed by either party.
-- **Privacy by construction.** Profiles never return email/birth date/coordinates; discovery
-  returns distance bands; matching scores strip raw distance before the API response; coordinates
-  are rounded (~1 km) and stored only for distance computation.
-- **Matching engine is pure and unit-tested** (`server/src/lib/matching.ts`), so it can be
-  reasoned about and replaced without touching routes.
-- **Migrations on boot** (`PRAGMA user_version`), WAL mode, foreign keys on.
-- **Single-origin deployment:** the server also serves `web/dist` when present (see `docs/deployment.md`).
+## Development
 
-See `docs/architecture.md` for the full design and `docs/api.md` for the endpoint reference.
-
-## Installation
-
-Requirements: Node.js ≥ 22.5 (for `node:sqlite`), npm ≥ 10.
+Requirements: Node.js ≥ 22.5, npm ≥ 10.
 
 ```bash
-git clone <this-repo> fight-finder
-cd fight-finder
 npm install
+npm run dev:web      # http://localhost:5173
 ```
 
-Development:
-
-```bash
-npm run seed            # optional: demo users/communities/events (password: password123)
-npm run dev:server      # API on http://localhost:8080
-npm run dev:web         # web on http://localhost:5173 (proxies /api -> :8080)
-```
-
-Production build & run (serves API + built web on one origin):
-
-```bash
-npm run build
-npm run start           # http://localhost:8080
-```
-
-Or run the server alone and host `web/dist` behind your static server/nginx (see
-`docs/deployment.md`).
-
-## Development setup
-
-- Configure via `server/.env.example` (copy to `.env`; gitignored).
-- Set `FIGHT_FINDER_JWT_SECRET` (>= 32 chars) in any non-local environment.
-- Commands:
+The web app uses the project's Supabase instance by default. Set `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_KEY` (publishable key) in `web/.env` to use your own.
 
 | Script | What |
 |---|---|
-| `npm run dev:server` | tsx watch, API with hot reload |
-| `npm run dev:web` | Vite dev server with /api proxy |
 | `npm run build` | build server + web |
-| `npm run start` | run built server (serves web/dist if present) |
-| `npm run test -w server` | Vitest unit + integration tests |
-| `npm run typecheck` | tsc --noEmit for server + web |
-| `npm run lint` | ESLint (flat config) |
-| `npm run seed` | seed dev database |
+| `npm run typecheck` / `npm run lint` | static checks |
+| `npm test -w web` | web unit tests |
+| `pytest supabase/tests` | backend tests on a throwaway PostgreSQL (see the file header) |
+| `npm run test -w server` | tests of the previous backend |
 
-## Environment variables
+### Database changes
 
-Server (`server/.env.example`):
+```bash
+pip install "psycopg[binary]"
+DATABASE_URL=... python3 scripts/supabase-apply.py   # applies new files in supabase/migrations
+DATABASE_URL=... python3 scripts/supabase-smoke.py   # checks the live project
+```
 
-- `PORT` (default 8080)
-- `FIGHT_FINDER_DB` — SQLite path (default `./fight-finder.db`)
-- `FIGHT_FINDER_JWT_SECRET` — **required in production**, >= 32 chars (dev fallback exists but is refused in prod)
-- `FIGHT_FINDER_ACCESS_TTL` (default `15m`), `FIGHT_FINDER_REFRESH_TTL_SEC` (default 30 days)
-- `FIGHT_FINDER_RATE_WINDOW_MS` / `FIGHT_FINDER_RATE_MAX` — global per-IP rate limit
-- `TRUST_PROXY=1` when behind a reverse proxy (correct client IPs for rate limiting)
-
-Web: no required env vars (relative `/api/v1` base URL; dev proxy in `vite.config.ts`).
+Apply migrations **before** releasing a web or Android build that needs them. Password reset also
+needs dashboard settings: `docs/supabase/PASSWORD-RESET.md`.
 
 ## Usage
 
@@ -171,21 +125,18 @@ Web: no required env vars (relative `/api/v1` base URL; dev proxy in `vite.confi
    unlocks matching and discovery relevance.
 3. **Discover** fighters with filters; open a profile; use **Invite to spar** to send a structured
    request (message, ruleset, venue, gear) and acknowledge the safety agreement.
-4. The invited fighter **accepts** (creates a match) or declines/cancels. Accepted pairs can chat.
+4. The invited fighter **accepts** or declines. Accepted pairs can chat and plan a session.
 5. **Crews** for club/community feel: create/join, discuss threads.
 6. **Events** for organized activity: browse, register (waitlist when full), cancel.
 7. Use **block/report** anytime; blocks are immediate and effective across discovery, requests,
    chat and matches.
-8. **Delete your account** anytime (API: `DELETE /api/v1/auth/account` with password
-   re-confirmation). Tokens are revoked, your email is freed, and communities you own are handed
+8. **Delete your account** anytime (Profile → Settings, with your password). Your email is freed, and communities you own are handed
    to the oldest member (or removed if you're the only member).
 
 ## Roadmap
 
-- **Now (0.1.x):** this MVP (auth, discovery with distance bands, matching engine, consent-based
-  sparring, chat, crews/forum, events + registrations, moderation/blocks/reports, notifications, PWA).
-- **Next:** map view for clubs/events (list view stays primary), women-only visibility,
-  post-session private feedback, reconfirmation reminders, push notifications, admin review queue for reports, participation stats/reliability.
+- **Next:** push notifications (needs a Firebase project), session reminders, women-only visibility,
+  map view for clubs/events, organizer verification.
 - **Later:** competition opponent-interest listings (with "not sanctioned" notice), club
   verification/announcement tools, external registration links, calendar export, native WebView
   packaging only if a PWA is insufficient.

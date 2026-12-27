@@ -5,8 +5,28 @@ Versioning: 0.1.0 (MVP, initial public dev release).
 
 ## [Unreleased]
 
+### Added
+
+- **Sessions:** propose a time and gym to a matched partner, confirm, decline, change or cancel.
+- **Feedback:** two questions after a session; profiles show a summary from three partners up.
+- **Notifications page** with an unread count.
+- **Profile photo** and **location** ("Use my location", rounded to about 1 km); search by distance.
+- **Events:** edit and cancel; participants list for organizers; the waitlist moves up by itself.
+- **Reports** for messages, threads, replies and events. Moderators see a copy of the content and can remove it.
+- Rate limits per user, blocked-fighters list, deleting threads and own replies.
+- **CI** runs the Supabase migrations and tests them on PostgreSQL.
+- **Android:** targets API 36.
+
 ### Fixed
 
+- Hosted web: the security policy blocked Supabase and the app's fonts, so nobody could log in.
+- Hosted web: the service worker cached account data from Supabase.
+- New threads could not be written: the form closed after the first letter. Thread text was never shown.
+- "Other disciplines" and "Preferred styles" swallowed commas and spaces.
+- Unblocking someone reopened the old chat. A lost connection replaced the open chat with an error.
+- Fighters who are not open to sparring could still receive requests.
+- A crew owner could leave the crew without an owner.
+- App icons: the artwork was broken, and on Android the icon was an empty dark square.
 - **Password reset:** works with Supabase reset links and with the e-mailed code (needed in the
   Android app). Requires the dashboard settings in `docs/supabase/PASSWORD-RESET.md`.
 - **Organizer badge:** no longer says "Verified"; anyone who creates an event gets it.

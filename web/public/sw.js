@@ -1,6 +1,6 @@
 /* Fight Finder service worker: network-first for navigations (fallback to cached shell),
    cache-first for static assets, network for API. Bump CACHE when shipping shell changes. */
-const CACHE = 'fight-finder-v2';
+const CACHE = 'fight-finder-v3';
 const CORE = [
   '/',
   '/index.html',
@@ -28,7 +28,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) return;
+  // Never cache other origins: that is where accounts, chats and photos live.
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   // Navigations: network-first so updates ship, with cached shell offline.
   if (event.request.mode === 'navigate') {
     event.respondWith(

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { Empty, Loading } from '../components';
-import { toast } from '../App';
+import { Bell } from '../fx';
+import { toast } from '../toast';
 
 interface Community {
   id: number;
@@ -59,6 +60,7 @@ export default function CommunitiesPage() {
     <div className="page">
       <div className="app-bar" style={{ position: 'static', margin: '0 -16px', padding: '12px 16px' }}>
         <div className="brand">CREW<em>COMMUNITY</em></div>
+        <Bell />
         <button className="btn primary sm" onClick={() => setShowForm(!showForm)}>
           {showForm ? 'Cancel' : '+ Create'}
         </button>

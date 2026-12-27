@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { UnreadContext } from './notifications';
 import { applyTheme, currentTheme } from './theme';
 
 /** Cartoon artwork, punch loader and icons. All inline SVG so it works offline inside the APK. */
@@ -77,6 +79,7 @@ const PATHS = {
   crew: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 10c0-4 3-7 7-7s7 3 7 7M17 11a3 3 0 1 0-1-6M18 14c3 1 4 3 4 6',
   events: 'M7 3h10v6a5 5 0 0 1-10 0zM7 5H3c0 4 2 5 4 5M17 5h4c0 4-2 5-4 5M12 14v4M7 21h10',
   profile: 'M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm-9 10c0-5 4-7 9-7s9 2 9 7',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
   timer: 'M12 6a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 4v4l3 2M9 2h6',
 };
 
@@ -85,6 +88,22 @@ export function Icon({ name }: { name: keyof typeof PATHS }) {
     <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={PATHS[name]} />
     </svg>
+  );
+}
+
+export function Bell() {
+  const unread = useContext(UnreadContext);
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      className="btn sm bell"
+      aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+      onClick={() => navigate('/notifications')}
+    >
+      <Icon name="bell" />
+      {unread > 0 && <span className="bell-count">{unread > 99 ? '99+' : unread}</span>}
+    </button>
   );
 }
 

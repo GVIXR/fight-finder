@@ -18,6 +18,8 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 import TermsPage from './pages/TermsPage';
 import PrivacyPage from './pages/PrivacyPage';
 import TimerPage from './pages/TimerPage';
+import NotificationsPage from './pages/NotificationsPage';
+import { UnreadContext, useUnreadCount } from './notifications';
 import { Icon, PunchLoader } from './fx';
 
 const TABS = [
@@ -28,12 +30,7 @@ const TABS = [
   ['/profile', 'profile', 'Profile'],
 ] as const;
 
-/** Global toast: dispatch a CustomEvent; pages/toast helper read it. */
-export function toast(msg: string) {
-  window.dispatchEvent(new CustomEvent('ff-toast', { detail: msg }));
-}
-
-export function useToast(): string | null {
+function useToast(): string | null {
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -57,6 +54,7 @@ export default function App() {
   const [resendMsg, setResendMsg] = useState<string | null>(null);
   const location = useLocation();
   const toastMsg = useToast();
+  const unread = useUnreadCount(me != null, location.pathname);
 
   const refresh = useCallback(async () => {
     if (!(await api.hasSession())) {
@@ -64,8 +62,7 @@ export default function App() {
       return;
     }
     try {
-      const data = await api.get<{ user: Fighter }>('/auth/me');
-      setMe(data.user);
+      setMe(await api.me());
     } catch {
       setMe(null);
     }
@@ -88,6 +85,7 @@ export default function App() {
     me != null && !isChat && !['/login', '/forgot-password', '/reset-password', '/terms', '/privacy'].includes(location.pathname);
 
   return (
+    <UnreadContext.Provider value={unread}>
     <div className="app-shell">
       {toastMsg && <div className="toast">{toastMsg}</div>}
       {me && !me.emailVerified && (
@@ -122,15 +120,16 @@ export default function App() {
           <>
             <Route path="/" element={<DiscoverPage me={me} />} />
             <Route path="/fighter/:id" element={<FighterPage me={me} />} />
-            <Route path="/match" element={<MatchPage me={me} />} />
+            <Route path="/match" element={<MatchPage />} />
             <Route path="/communities" element={<CommunitiesPage />} />
-            <Route path="/community/:slug" element={<CommunityPage />} />
+            <Route path="/community/:slug" element={<CommunityPage me={me} />} />
             <Route path="/events" element={<EventsPage />} />
             <Route path="/event/:id" element={<EventPage me={me} />} />
             <Route path="/messages" element={<MessagesPage />} />
             <Route path="/chat/:partnerId" element={<ChatPage me={me} />} />
             <Route path="/profile" element={<ProfilePage me={me} onChanged={refresh} />} />
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/timer" element={<TimerPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </>
@@ -147,5 +146,6 @@ export default function App() {
         </nav>
       )}
     </div>
+    </UnreadContext.Provider>
   );
 }

@@ -33,3 +33,23 @@ jobs:
         run: 'npm run test -w server'
       - name: Build (server + web)
         run: 'npm run build'
+      - name: 'Test: web'
+        run: 'npm test -w web'
+
+  database:
+    # Runs the Supabase migrations and tests them on a real PostgreSQL.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: python3 -m venv /tmp/venv && /tmp/venv/bin/pip install "psycopg[binary]==3.*" "pytest==8.*"
+      - name: 'Test: database API'
+        run: /tmp/venv/bin/pytest supabase/tests
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost/postgres

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, expiredLink } from '../api';
-import { toast } from '../App';
+import { toast } from '../toast';
 
 export default function ResetPasswordPage({ onAuthed }: { onAuthed: () => Promise<void> }) {
   const location = useLocation();

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
-import { toast } from '../App';
+import { toast } from '../toast';
 import { HeroArt, PunchLoader, ThemeButton } from '../fx';
 
 export default function LoginPage({ onAuthed }: { onAuthed: () => Promise<void> }) {

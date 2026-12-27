@@ -2,8 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, type Fighter } from '../api';
 import { fmtAvailability, SKILL_LABEL } from '../format';
-import { Avatar, Empty, Loading, Modal } from '../components';
-import { toast } from '../App';
+import { Avatar, Empty, Loading, Modal, ReportModal, TrustLine } from '../components';
+import { toast } from '../toast';
 
 const RULESETS = ['light-contact', 'point-sparring', 'grappling', 'full-contact'];
 const VENUES = ['gym', 'dojo', 'ring', 'mat-room', 'open-space'];
@@ -39,7 +39,7 @@ export default function FighterPage({ me }: { me: Fighter }) {
 
       <div className="card">
         <div className="card-header">
-          <Avatar nickname={fighter.nickname} size="lg" />
+          <Avatar nickname={fighter.nickname} photo={fighter.avatar} size="lg" />
           <div style={{ flex: 1 }}>
             <div className="display" style={{ fontSize: 22 }}>{fighter.nickname}</div>
             <div className="muted" style={{ fontSize: 13 }}>
@@ -52,6 +52,7 @@ export default function FighterPage({ me }: { me: Fighter }) {
           {fighter.isOrganizer && <span className="badge ok">Organizer</span>}
           {f?.lookingForSparring && <span className="badge accent">Open to sparring</span>}
         </div>
+        <TrustLine fighter={fighter} />
       </div>
 
       {f ? (
@@ -90,9 +91,13 @@ export default function FighterPage({ me }: { me: Fighter }) {
               className="btn danger sm"
               onClick={async () => {
                 if (!confirm(`Block ${fighter.nickname}? They will not be able to see or contact you.`)) return;
-                await api.post(`/moderation/blocks/${fighter.id}`);
-                toast('Blocked.');
-                navigate('/');
+                try {
+                  await api.post(`/moderation/blocks/${fighter.id}`);
+                  toast('Blocked.');
+                  navigate('/');
+                } catch (err) {
+                  toast(err instanceof Error ? err.message : 'Failed to block');
+                }
               }}
             >
               Block
@@ -114,7 +119,7 @@ export default function FighterPage({ me }: { me: Fighter }) {
         />
       )}
       {showReport && (
-        <ReportModal fighter={fighter} onClose={() => setShowReport(false)} />
+        <ReportModal kind="user" id={fighter.id} title={`Report ${fighter.nickname}`} onClose={() => setShowReport(false)} />
       )}
     </div>
   );
@@ -201,44 +206,6 @@ function SparringRequestModal({
         <button className="btn primary block" disabled={busy || !ack}>
           {busy ? 'Sending…' : 'Send sparring request'}
         </button>
-      </form>
-    </Modal>
-  );
-}
-
-function ReportModal({ fighter, onClose }: { fighter: Fighter; onClose: () => void }) {
-  const [reason, setReason] = useState('harassment');
-  const [details, setDetails] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  return (
-    <Modal title={`Report ${fighter.nickname}`} onClose={onClose}>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true);
-          try {
-            await api.post('/moderation/reports', { targetKind: 'user', targetId: fighter.id, reason, details });
-            toast('Report received.');
-            onClose();
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <div className="field">
-          <label htmlFor="reason">Reason</label>
-          <select id="reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)}>
-            {['harassment', 'spam', 'fake-profile', 'unsafe-behavior', 'other'].map((r) => (
-              <option key={r} value={r}>{r}</option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="details">Details</label>
-          <textarea id="details" className="input" value={details} onChange={(e) => setDetails(e.target.value)} />
-        </div>
-        <button className="btn danger block" disabled={busy}>Submit report</button>
       </form>
     </Modal>
   );

@@ -3,9 +3,9 @@ import type { FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import type { Fighter } from '../api';
-import { Empty, Loading } from '../components';
+import { Avatar, Empty, Loading, ReportModal } from '../components';
 import { fmtDate, fmtDateTime } from '../format';
-import { toast } from '../App';
+import { toast } from '../toast';
 
 interface Community {
   id: number;
@@ -40,12 +40,14 @@ interface Post {
   author: string;
 }
 
-export default function CommunityPage() {
+export default function CommunityPage({ me }: { me: Fighter }) {
   const { slug } = useParams();
   const navigate = useNavigate();
   const [community, setCommunity] = useState<Community | null>(null);
   const [threads, setThreads] = useState<Thread[] | null>(null);
   const [active, setActive] = useState<number | null>(null);
+  const [writing, setWriting] = useState(false);
+  const [report, setReport] = useState<{ kind: 'thread' | 'post'; id: number } | null>(null);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -67,6 +69,8 @@ export default function CommunityPage() {
       setPosts(null);
       return;
     }
+    setPosts(null);
+    setBody('');
     api
       .get<{ thread: { id: number; title: string; body: string }; posts: Post[] }>(`/communities/threads/${active}/posts`)
       .then((d) => setPosts(d.posts))
@@ -91,6 +95,7 @@ export default function CommunityPage() {
     try {
       await api.post(`/communities/${slug}/threads`, { title: title.trim(), body: body.trim() });
       toast('Thread created');
+      setWriting(false);
       setTitle('');
       setBody('');
       reloadThreads();
@@ -108,6 +113,17 @@ export default function CommunityPage() {
       setBody('');
       const d = await api.get<{ posts: Post[] }>(`/communities/threads/${active}/posts`);
       setPosts(d.posts);
+      reloadThreads();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Failed');
+    }
+  }
+
+  async function deleteThread() {
+    if (active == null || !confirm('Delete this thread and all replies?')) return;
+    try {
+      await api.delete(`/communities/threads/${active}`);
+      setActive(null);
       reloadThreads();
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Failed');
@@ -135,6 +151,7 @@ export default function CommunityPage() {
 
   if (community == null) return <div className="page"><Loading /></div>;
 
+  const thread = threads?.find((t) => t.id === active);
   const isMember = community.yourRole != null;
   const canModerate = community.yourRole === 'owner' || community.yourRole === 'moderator';
 
@@ -165,15 +182,15 @@ export default function CommunityPage() {
       </div>
 
       <div className="chip-row">
-        <button className={`chip${active == null ? ' on' : ''}`} onClick={() => setActive(null)}>
+        <button className={`chip${active == null && !writing ? ' on' : ''}`} onClick={() => { setActive(null); setWriting(false); }}>
           Threads
         </button>
-        <button className="chip" onClick={() => { setActive(null); setTitle(''); }}>
+        <button className={`chip${writing ? ' on' : ''}`} onClick={() => { setActive(null); setTitle(''); setBody(''); setWriting(true); }}>
           New thread
         </button>
       </div>
 
-      {active == null && !title && (
+      {active == null && writing && (
         <form className="card stack" onSubmit={createThread}>
           <h2 className="section-title" style={{ margin: 0 }}>Start a new thread</h2>
           <div className="field">
@@ -218,6 +235,21 @@ export default function CommunityPage() {
       ) : (
         <>
           <button className="btn ghost sm" onClick={() => setActive(null)}>← All threads</button>
+          {thread && (
+            <div className="card mt16">
+              <div className="card-title">{thread.title}</div>
+              <div className="faint">{thread.author} · {fmtDateTime(thread.created_at)}</div>
+              {thread.body && <p className="mt8" style={{ whiteSpace: 'pre-wrap' }}>{thread.body}</p>}
+              <div className="chip-row">
+                {(canModerate || thread.author_id === me.id) && (
+                  <button className="btn danger sm" onClick={deleteThread}>Delete thread</button>
+                )}
+                {thread.author_id !== me.id && (
+                  <button className="btn ghost sm" onClick={() => setReport({ kind: 'thread', id: thread.id })}>Report</button>
+                )}
+              </div>
+            </div>
+          )}
           {posts == null ? (
             <Loading />
           ) : (
@@ -225,16 +257,19 @@ export default function CommunityPage() {
               {posts.map((p) => (
                 <div key={p.id} className="card">
                   <div className="card-header">
-                    <div className="avatar">{p.author.slice(0, 2)}</div>
+                    <Avatar nickname={p.author} />
                     <div style={{ flex: 1 }}>
                       <div className="card-title">{p.author}</div>
                       <div className="faint">{fmtDateTime(p.created_at)}</div>
                     </div>
-                    {canModerate && (
+                    {(canModerate || p.author_id === me.id) && (
                       <button className="btn danger sm" onClick={() => deletePost(p.id)}>Remove</button>
                     )}
                   </div>
                   <p className="mt8">{p.body}</p>
+                  {p.author_id !== me.id && (
+                    <button className="btn ghost sm" onClick={() => setReport({ kind: 'post', id: p.id })}>Report</button>
+                  )}
                 </div>
               ))}
             </div>
@@ -252,6 +287,7 @@ export default function CommunityPage() {
           )}
         </>
       )}
+      {report && <ReportModal {...report} title={`Report ${report.kind === 'post' ? 'reply' : 'thread'}`} onClose={() => setReport(null)} />}
       <Link to="/communities" style={{ display: 'inline-block', marginTop: 16 }} className="faint">
         ← All communities
       </Link>
