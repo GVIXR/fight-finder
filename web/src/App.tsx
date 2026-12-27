@@ -70,7 +70,8 @@ export default function App() {
 
   useEffect(() => {
     // Keep the punch animation on screen long enough to be seen.
-    const minimum = new Promise((done) => setTimeout(done, 1500));
+    // In the Android app the native loading screen covers this one and does the same.
+    const minimum = new Promise((done) => setTimeout(done, import.meta.env.MODE === 'android' ? 0 : 1600));
     Promise.all([refresh().catch(() => {}), minimum]).finally(() => setChecked(true));
   }, [refresh]);
 
@@ -84,6 +85,10 @@ export default function App() {
     document.addEventListener('visibilitychange', check);
     return () => document.removeEventListener('visibilitychange', check);
   }, [unverified]);
+
+  useEffect(() => {
+    if (checked) window.AndroidShell?.ready?.();
+  }, [checked]);
 
   if (!checked) return <PunchLoader full />;
 
