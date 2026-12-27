@@ -32,6 +32,8 @@ import android.widget.TextView;
 import android.content.Intent;
 import android.util.Log;
 
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -53,6 +55,7 @@ public class MainActivity extends Activity {
   private ValueCallback<Uri[]> photoCallback;
   private GeolocationPermissions.Callback locationCallback;
   private String locationOrigin;
+  private Updater updater;
   private WebView web;
   private ProgressBar progress;
   private TextView errorText;
@@ -79,6 +82,16 @@ public class MainActivity extends Activity {
       });
 
   private final class Shell {
+    @android.webkit.JavascriptInterface
+    public String version() {
+      return BuildConfig.VERSION_NAME;
+    }
+
+    @android.webkit.JavascriptInterface
+    public void update(String url, String sha256) {
+      updater.start(url, sha256);
+    }
+
     /** The first screen is on display. Lets a full round of the animation play out. */
     @android.webkit.JavascriptInterface
     public void ready() {
@@ -97,8 +110,14 @@ public class MainActivity extends Activity {
     }
   }
 
+  private void onUpdate(String state, int percent, String message) {
+    String detail = "{state:" + JSONObject.quote(state) + ",percent:" + percent + ",message:" + JSONObject.quote(message) + "}";
+    runOnUiThread(() -> web.evaluateJavascript("window.dispatchEvent(new CustomEvent('ff-update',{detail:" + detail + "}))", null));
+  }
+
   @Override
   protected void onDestroy() {
+    updater.close();
     mainHandler.removeCallbacksAndMessages(null);
     super.onDestroy();
   }
@@ -111,6 +130,7 @@ public class MainActivity extends Activity {
     applyInsets();
 
     web = findViewById(R.id.webview);
+    updater = new Updater(this, this::onUpdate);
     progress = findViewById(R.id.progress);
     errorView = findViewById(R.id.error_view);
     errorText = findViewById(R.id.error_text);
@@ -281,11 +301,8 @@ public class MainActivity extends Activity {
 
     if (https || (http && BuildConfig.DEBUG)) {
       try {
-        Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-        if (intent.resolveActivity(getPackageManager()) != null) {
-          startActivity(intent);
-          return true;
-        }
+        // No resolveActivity() check: Android 11+ hides other apps from it.
+        startActivity(new Intent(Intent.ACTION_VIEW, uri));
       } catch (Exception e) {
         Log.w(TAG, "Open external link failed", e);
       }

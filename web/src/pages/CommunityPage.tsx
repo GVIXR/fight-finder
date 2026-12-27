@@ -3,24 +3,11 @@ import type { FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import type { Fighter } from '../api';
-import { Avatar, Empty, Loading, ReportModal } from '../components';
+import { Avatar, Empty, Loading, Modal, ReportModal } from '../components';
 import { fmtDate, fmtDateTime } from '../format';
+import { PLATFORMS } from '../links';
 import { toast } from '../toast';
-
-interface Community {
-  id: number;
-  slug: string;
-  name: string;
-  description: string;
-  city: string;
-  region: string;
-  country: string;
-  disciplines: string[];
-  owner: Fighter | null;
-  memberCount: number;
-  createdAt: string;
-  yourRole: string | null;
-}
+import CrewForm, { type Community } from './CrewForm';
 
 interface Thread {
   id: number;
@@ -47,7 +34,8 @@ export default function CommunityPage({ me }: { me: Fighter }) {
   const [threads, setThreads] = useState<Thread[] | null>(null);
   const [active, setActive] = useState<number | null>(null);
   const [writing, setWriting] = useState(false);
-  const [report, setReport] = useState<{ kind: 'thread' | 'post'; id: number } | null>(null);
+  const [report, setReport] = useState<{ kind: 'thread' | 'post' | 'community'; id: number } | null>(null);
+  const [editing, setEditing] = useState(false);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -165,7 +153,8 @@ export default function CommunityPage({ me }: { me: Fighter }) {
 
       <div className="card">
         <div className="row-between">
-          <h2 className="display" style={{ fontSize: 20, margin: 0 }}>{community.name}</h2>
+          <Avatar nickname={community.name} photo={community.avatar} />
+          <h2 className="display" style={{ fontSize: 20, margin: 0, flex: 1 }}>{community.name}</h2>
           <button className={`btn sm ${isMember ? 'ghost' : 'primary'}`} onClick={joinLeave}>
             {isMember ? 'Leave' : 'Join'}
           </button>
@@ -175,10 +164,22 @@ export default function CommunityPage({ me }: { me: Fighter }) {
           {community.disciplines.length > 0 ? ` · ${community.disciplines.join(', ')}` : ''}
         </div>
         {community.description && <p className="mt8">{community.description}</p>}
+        {community.links && Object.keys(community.links).length > 0 && (
+          <div className="chip-row">
+            {PLATFORMS.map((p) => community.links?.[p.key] && (
+              <a key={p.key} className="chip" href={community.links[p.key]} target="_blank" rel="noopener noreferrer">{p.label} ↗</a>
+            ))}
+          </div>
+        )}
         <div className="faint mt8">
           Owner: {community.owner ? community.owner.nickname : '—'} · created {fmtDate(community.createdAt)}
         </div>
         {community.yourRole && <div className="faint">Your role: {community.yourRole}</div>}
+        {community.yourRole === 'owner' ? (
+          <button className="btn sm mt8" onClick={() => setEditing(true)}>Edit crew</button>
+        ) : (
+          <button className="btn ghost sm mt8" onClick={() => setReport({ kind: 'community', id: community.id })}>Report crew</button>
+        )}
       </div>
 
       <div className="chip-row">
@@ -287,7 +288,19 @@ export default function CommunityPage({ me }: { me: Fighter }) {
           )}
         </>
       )}
-      {report && <ReportModal {...report} title={`Report ${report.kind === 'post' ? 'reply' : 'thread'}`} onClose={() => setReport(null)} />}
+      {editing && (
+        <Modal title="Edit crew" onClose={() => setEditing(false)}>
+          <CrewForm
+            crew={community}
+            onSaved={(saved) => {
+              setCommunity(saved);
+              setEditing(false);
+              toast('Crew updated.');
+            }}
+          />
+        </Modal>
+      )}
+      {report && <ReportModal {...report} title={`Report ${{ post: 'reply', thread: 'thread', community: 'crew' }[report.kind]}`} onClose={() => setReport(null)} />}
       <Link to="/communities" style={{ display: 'inline-block', marginTop: 16 }} className="faint">
         ← All communities
       </Link>

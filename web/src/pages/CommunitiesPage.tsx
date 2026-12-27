@@ -1,25 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
-import { Empty, Loading } from '../components';
+import { Avatar, Empty, Loading } from '../components';
 import { Bell } from '../fx';
 import { toast } from '../toast';
-
-interface Community {
-  id: number;
-  slug: string;
-  name: string;
-  description: string;
-  city: string;
-  disciplines: string[];
-  owner: { id: number; nickname: string } | null;
-  memberCount: number;
-}
+import CrewForm, { type Community } from './CrewForm';
 
 export default function CommunitiesPage() {
+  const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [list, setList] = useState<Community[] | null>(null);
-  const [form, setForm] = useState({ name: '', description: '', city: '', disciplines: '' });
   const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
@@ -35,26 +25,6 @@ export default function CommunitiesPage() {
     }, 250);
     return () => clearTimeout(t);
   }, [q]);
-
-  async function create(e: React.FormEvent) {
-    e.preventDefault();
-    try {
-      await api.post('/communities', {
-        name: form.name.trim(),
-        description: form.description.trim(),
-        city: form.city.trim(),
-        region: '',
-        country: '',
-        disciplines: form.disciplines.split(',').map((s) => s.trim()).filter(Boolean),
-      });
-      toast('Community created 🎉');
-      setForm({ name: '', description: '', city: '', disciplines: '' });
-      setShowForm(false);
-      api.get<{ communities: Community[] }>('/communities').then((d) => setList(d.communities ?? []));
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to create community');
-    }
-  }
 
   return (
     <div className="page">
@@ -76,43 +46,12 @@ export default function CommunitiesPage() {
 
       {showForm && (
         <div className="card mt16">
-          <form onSubmit={create} className="stack">
-            <div className="field">
-              <label htmlFor="c-name">Community name *</label>
-              <input
-                id="c-name"
-                className="input"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                required
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="c-city">City</label>
-              <input id="c-city" className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
-            </div>
-            <div className="field">
-              <label htmlFor="c-disc">Disciplines (comma-separated)</label>
-              <input
-                id="c-disc"
-                className="input"
-                placeholder="boxing, muay thai, bjj"
-                value={form.disciplines}
-                onChange={(e) => setForm({ ...form, disciplines: e.target.value })}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="c-desc">Description</label>
-              <textarea
-                id="c-desc"
-                className="input"
-                rows={2}
-                value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
-              />
-            </div>
-            <button className="btn primary">Create community</button>
-          </form>
+          <CrewForm
+            onSaved={(crew) => {
+              toast('Crew created 🎉');
+              navigate(`/community/${crew.slug}`);
+            }}
+          />
         </div>
       )}
 
@@ -126,7 +65,7 @@ export default function CommunitiesPage() {
           <Link key={c.id} to={`/community/${c.slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
             <div className="card clickable">
               <div className="card-header">
-                <div className="avatar">{c.name.slice(0, 2)}</div>
+                <Avatar nickname={c.name} photo={c.avatar} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="card-title">{c.name}</div>
                   <div className="card-sub">

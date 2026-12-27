@@ -288,6 +288,23 @@ textarea.input { resize: vertical; min-height: 74px; }
 .report-copy { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--field); border: 2px solid var(--ink); border-radius: 12px; padding: 8px 10px; margin: 0; }
 .bubble .link { font-size: 10.5px; padding: 0; opacity: 0.75; }
 
+/* photo picker */
+.photo-picker { position: relative; display: inline-block; cursor: pointer; flex: none; }
+.photo-picker .avatar { margin: 0; }
+.photo-badge { position: absolute; right: -4px; bottom: -4px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 3px solid var(--ink); background: var(--yellow); font-size: 14px; line-height: 1; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.photo-picker:focus-within { outline: 3px solid var(--blue, #2f6bff); outline-offset: 3px; border-radius: 50%; }
+a.chip, a.btn { text-decoration: none; }
+
+.legal h2 { margin: 18px 0 4px; font-size: 17px; }
+.legal p { margin: 0 0 8px; }
+.legal ul { margin: 0 0 8px; padding-left: 20px; }
+.legal li { margin-bottom: 4px; }
+
+/* release notes */
+.notes { max-height: 40vh; overflow-y: auto; font-size: 14px; line-height: 1.5; }
+.note-line { display: flex; gap: 6px; margin-top: 4px; }
+
 /* theme switch */
 .theme-btn { width: 40px; height: 36px; padding: 0 !important; flex: none; }
 .auth-screen .theme-btn { position: absolute; top: 12px; right: 12px; z-index: 5; }

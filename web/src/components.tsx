@@ -17,6 +17,27 @@ export function Avatar({ nickname, photo, size }: { nickname: string; photo?: st
   );
 }
 
+/** Tap the picture to choose a photo from the phone. */
+export function PhotoPicker({ name, photo, onPick }: { name: string; photo?: string | null; onPick: (file: File) => void }) {
+  return (
+    <label className="photo-picker">
+      <Avatar nickname={name} photo={photo} size="lg" />
+      <span className="photo-badge" aria-hidden>📷</span>
+      <input
+        type="file"
+        accept="image/*"
+        className="visually-hidden"
+        aria-label={photo ? 'Change photo' : 'Add photo'}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) onPick(file);
+        }}
+      />
+    </label>
+  );
+}
+
 export function TrustLine({ fighter }: { fighter: Fighter }) {
   const t = fighter.trust;
   if (!t) return null;
@@ -31,7 +52,7 @@ export function TrustLine({ fighter }: { fighter: Fighter }) {
 const REPORT_REASONS = ['harassment', 'spam', 'fake-profile', 'unsafe-behavior', 'other'];
 
 export function ReportModal({ kind, id, title, onClose }: {
-  kind: 'user' | 'message' | 'thread' | 'post' | 'event';
+  kind: 'user' | 'message' | 'thread' | 'post' | 'event' | 'community';
   id: number;
   title: string;
   onClose: () => void;

@@ -257,20 +257,6 @@ def test_location_and_radius(db):
     assert api(a, "GET", "/auth/me")["location"] == {"lat": None, "lng": None}
 
 
-def test_candidates_exclude_fighters_in_active_match(db):
-    a, b, c, free = User(db), User(db), User(db), User(db)
-    # a and b are in an active match, so neither should be suggested to anyone.
-    match(a, b)
-    ids = lambda u: [x["fighter"]["id"] for x in api(u, "GET", "/matching/candidates", {"limit": "50"})["candidates"]]
-    assert b.id not in ids(a) and a.id not in ids(b)
-    assert a.id not in ids(c) and b.id not in ids(c)
-    assert free.id in ids(a) and free.id in ids(c)
-    # Ending the match makes both available again.
-    mid = api(a, "GET", "/sparring/matches")["matches"][0]["id"]
-    api(a, "POST", f"/sparring/matches/{mid}/end")
-    assert a.id in ids(c) and b.id in ids(c)
-
-
 def test_photo_paths_and_storage_policies(db):
     a, b = User(db), User(db)
     path = f"{a.auth}/photo-1.jpg"
@@ -353,3 +339,56 @@ def test_delete_account(db):
     api(a, "DELETE", "/auth/account", {"password": PASSWORD})
     refused(404, b, "GET", f"/fighters/{a.id}")
     assert api(b, "GET", "/sparring/sessions")["sessions"] == []
+
+
+def test_suggestions_skip_current_partners(db):
+    a, b, c = User(db), User(db), User(db)
+
+    def suggested():
+        return {x["fighter"]["id"] for x in api(a, "GET", "/matching/candidates", {"limit": "50"})["candidates"]} & {b.id, c.id}
+    assert suggested() == {b.id, c.id}
+    m = match(a, b)
+    api(c, "POST", "/sparring/requests", {"addresseeId": a.id, "safetyAck": True})
+    assert suggested() == set()
+    # Having a partner does not hide someone from everybody else.
+    others = {x["fighter"]["id"] for x in api(User(db), "GET", "/matching/candidates", {"limit": "50"})["candidates"]}
+    assert {a.id, b.id} <= others
+    api(a, "POST", f"/sparring/matches/{m}/end")
+    assert suggested() == {b.id}
+
+
+def test_crew_links_photo_and_editing(db):
+    a, b = User(db), User(db)
+    links = {"instagram": "https://www.instagram.com/crew", "tiktok": "https://www.tiktok.com/@crew", "facebook": "https://web.facebook.com/crew",
+             "whatsapp": "https://chat.whatsapp.com/AbC123", "website": "https://crew.example.com/join?x=1", "youtube": ""}
+    crew = api(a, "POST", "/communities", {"name": "Link Crew", "links": links, "avatar": f"{a.auth}/one.jpg"})["community"]
+    del links["youtube"]
+    assert (crew["links"], crew["avatar"], crew["yourRole"]) == (links, f"{a.auth}/one.jpg", "owner")
+    path = f"/communities/{crew['slug']}"
+    for bad in ({"instagram": "https://evil.com/instagram.com"}, {"instagram": "https://instagram.com.evil.com/x"}, {"instagram": "https://eviltagram.com/"},
+                {"website": "javascript:alert(1)"}, {"website": "http://crew.example.com"}, {"tiktok": 'https://tiktok.com/"><b>'},
+                {"instagram": "https://evil.com@instagram.com/"}, {"onlyfans": "https://example.com"}, ["x"]):
+        refused(400, a, "PATCH", path, {"links": bad})
+        refused(400, a, "POST", "/communities", {"name": "Bad Crew", "links": bad})
+    refused(400, a, "PATCH", path, {"avatar": f"{b.auth}/one.jpg"})
+    api(b, "POST", f"{path}/join")
+    refused(403, b, "PATCH", path, {"name": "Mine"})
+    refused(401, None, "PATCH", path, {"name": "Mine"})
+    changed = api(a, "PATCH", path, {"description": "New", "links": {"x": "https://x.com/crew"}, "avatar": None})["community"]
+    assert (changed["name"], changed["description"], changed["links"], changed["avatar"]) == ("Link Crew", "New", {"x": "https://x.com/crew"}, None)
+    assert api(None, "GET", path)["community"]["links"] == {"x": "https://x.com/crew"}
+
+
+def test_crew_reports(db):
+    admin, a, b = User(db), User(db), User(db)
+    db.execute("update public.profiles set is_admin = true, bio = 'keep me' where id = %s", (admin.id,))
+    crew = api(a, "POST", "/communities", {"name": "Rude Crew", "description": "rude", "links": {"x": "https://x.com/rude"}})["community"]
+    api(b, "POST", "/moderation/reports", {"targetKind": "community", "targetId": crew["id"], "reason": "harassment"})
+    report = api(admin, "GET", "/admin/reports")["reports"][0]
+    assert report["content"] == "Rude Crew\nrude\nhttps://x.com/rude" and report["target_nickname"] == a.name
+    refused(403, b, "POST", f"/admin/reports/{report['id']}/resolve", {"action": "remove"})
+    api(admin, "POST", f"/admin/reports/{report['id']}/resolve", {"action": "remove"})
+    after = api(None, "GET", f"/communities/{crew['slug']}")["community"]
+    assert (after["description"], after["links"]) == ("", {})
+    refused(409, admin, "POST", f"/admin/reports/{report['id']}/resolve", {"action": "remove"})
+    assert db.execute("select count(*) from public.profiles where bio = 'keep me'").fetchone()[0] == 1

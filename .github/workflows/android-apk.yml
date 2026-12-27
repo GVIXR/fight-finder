@@ -1,7 +1,7 @@
 name: Android APK
 
 # Builds the Fight Finder Android APK. The React UI is bundled inside the APK and talks to
-# Supabase. Required repo variable: PWA_URL (the Supabase project URL, https). Optional secrets for a signed release:
+# Supabase. Required repo variable: PWA_URL (the Supabase project URL, https). Secrets for releases, always the same key:
 # KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
 #
 # All third-party actions are SHA-pinned (comments show the tag).
@@ -22,9 +22,10 @@ on:
         description: Throwaway Supabase account for the emulator login test (optional)
       smoke_password:
         description: Its password (visible in logs; delete the account afterwards)
+      test_version:
+        description: Pretend to be this older version, to test the in-app update (e.g. 0.0.1)
   push:
     branches: [main]
-    tags: ['v*']
 
 jobs:
   build:
@@ -67,7 +68,7 @@ jobs:
           npm run build:android -w web
 
       - name: Build debug APK
-        run: gradle -PpwaUrl="${{ vars.PWA_URL }}" assembleDebug
+        run: gradle -PpwaUrl="${{ vars.PWA_URL }}" ${{ inputs.test_version && format('-PtestVersion={0}', inputs.test_version) || '' }} assembleDebug
         working-directory: android
 
       - name: Prepare release keystore (if secret present)
@@ -115,13 +116,30 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
-      - name: Upload APK to GitHub release (tags)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
-        with:
-          files: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            android/app/build/outputs/apk/release/*.apk
+  release:
+    # A new versionName on main becomes a public release, which installed apps offer as an update.
+    # Updates only install when every release is signed with the same key, so no key means no release.
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Publish a new version
+        env:
+          HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        run: |
+          version=$(sed -nE "s/.*'([0-9]+\.[0-9]+\.[0-9]+)'.*/\1/p" android/app/build.gradle | tail -1)
+          if gh release view "v$version" >/dev/null 2>&1; then echo "v$version is already released."; exit 0; fi
+          if [ "$HAS_KEY" != true ]; then echo "::warning::v$version not released: the KEYSTORE_* secrets are missing."; exit 0; fi
+          python3 scripts/release-notes.py "$version" > notes.md
+          gh run download "$GITHUB_RUN_ID" -n "fight-finder-apk-${{ github.run_number }}-${{ github.sha }}" -D apk
+          mv "$(find apk -name app-release.apk)" "fight-finder-$version.apk"
+          gh release create "v$version" "fight-finder-$version.apk" --target "$GITHUB_SHA" --title "Fight Finder $version" --notes-file notes.md --latest
 
   emulator-smoke:
     # Tests the exact APK produced by the build job against the real Supabase project.
@@ -144,6 +162,7 @@ jobs:
         env:
           SMOKE_EMAIL: ${{ inputs.smoke_email }}
           SMOKE_PASSWORD: ${{ inputs.smoke_password }}
+          SMOKE_UPDATE: ${{ inputs.test_version }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 30
