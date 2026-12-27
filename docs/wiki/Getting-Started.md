@@ -1,5 +1,8 @@
 # Getting Started
 
+> **Outdated:** this describes the previous Express + SQLite backend. The app now runs on Supabase; see
+> the README and `HANDOFF.md`.
+
 Requirements: Node.js ≥ 22.5 (uses `node:sqlite`), npm ≥ 10.
 
 ## Run locally (development)

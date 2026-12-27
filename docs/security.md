@@ -1,5 +1,8 @@
 # Security & safety notes — Fight Finder
 
+> **Outdated:** this describes the previous Express + SQLite backend. The app now runs on Supabase; see
+> the README and `HANDOFF.md`.
+
 Scope: MVP hardening, not a certification. See `docs/research.md` §7 for the research-backed safety
 framework (consent, minors, location privacy, app-store requirements).
 

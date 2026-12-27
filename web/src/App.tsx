@@ -74,6 +74,17 @@ export default function App() {
     Promise.all([refresh().catch(() => {}), minimum]).finally(() => setChecked(true));
   }, [refresh]);
 
+  // The e-mail link opens elsewhere: check again when the user comes back, so the banner goes away.
+  const unverified = me != null && !me.emailVerified;
+  useEffect(() => {
+    if (!unverified) return;
+    const check = () => {
+      if (!document.hidden) api.me().then(setMe).catch(() => {});
+    };
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
+  }, [unverified]);
+
   if (!checked) return <PunchLoader full />;
 
   if (!me && !['/login', '/forgot-password', '/reset-password', '/terms', '/privacy'].includes(location.pathname)) {

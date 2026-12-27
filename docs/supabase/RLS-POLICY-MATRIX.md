@@ -1,5 +1,7 @@
 # RLS Policy Matrix — Full Supabase Backend
 
+> **Historical planning document.** The migration was built differently; `supabase/migrations/` is the truth.
+
 **Agent B — Architecture & Migration Design**
 **Status:** Stage 0 blueprint only. No policies applied; no database changes.
 **Baseline:** `c10d101`; source: `MIGRATION-INVENTORY.md`, `SCHEMA-DESIGN.md`.

@@ -1,5 +1,8 @@
 # Deployment guide — Fight Finder (MVP)
 
+> **Outdated:** this describes the previous Express + SQLite backend. The app now runs on Supabase; see
+> the README and `HANDOFF.md`.
+
 Single-origin deployment: one Node process serves the API (`/api/v1`) and the built web app
 (`web/dist`). SQLite on a local volume/disk. No paid services required. For production, run
 behind a reverse proxy (nginx/Caddy) or a container platform with a persistent volume.

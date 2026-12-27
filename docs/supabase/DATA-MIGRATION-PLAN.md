@@ -1,5 +1,7 @@
 # Data Migration Plan — Full Supabase Backend
 
+> **Historical planning document.** The migration was built differently; `supabase/migrations/` is the truth.
+
 **Agent B — Architecture & Migration Design**
 **Status:** Stage 0 blueprint only. No extraction, import, DDL, or Supabase changes; no production cutover.
 **Baseline:** `c10d101`; source: `MIGRATION-INVENTORY.md` (SQLite v1–v5), `SCHEMA-DESIGN.md`, `AUTH-MIGRATION-PLAN.md`.

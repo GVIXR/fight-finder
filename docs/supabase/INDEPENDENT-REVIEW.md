@@ -1,5 +1,7 @@
 # Security & Functional Review — Stage 0 Supabase Blueprint
 
+> **Historical planning document.** The migration was built differently; `supabase/migrations/` is the truth.
+
 **Reviewer:** Noesis (substitute for Agent C). **Independent Agent C review was NOT performed:** the delegated subagent failed with HTTP 402 (daily usage used up; resets 2026-12-25 01:47 UTC). This document is a self-review, not an independent review, and does not satisfy the work order's "Agent C provided independent review" criterion until a genuinely independent review is completed.
 **Baseline reviewed:** `2492a84` (Agent B docs) plus the `create_sparring_request` RPC row; source inventory `c10d101`.
 **Status:** Blueprint-only. No DDL/migration/data/auth/deploy/spend. Findings are design-level unless labeled otherwise.

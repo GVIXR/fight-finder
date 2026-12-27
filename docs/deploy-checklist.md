@@ -1,5 +1,8 @@
 # Deploy checklist (single-origin, MVP)
 
+> **Outdated:** this describes the previous Express + SQLite backend. The app now runs on Supabase; see
+> the README and `HANDOFF.md`.
+
 Target: satu origin (API + `web/dist`), SQLite di volume persistent, single replica (MVP).
 HTTPS wajib (PWA install + secure context). Checklist ini untuk ops/self-host; butuh akun/izin
 host+dominan kamu (guа tidak punya akses eksternal).

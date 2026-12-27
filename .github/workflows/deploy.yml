@@ -21,11 +21,12 @@ on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
+    branches: [main] # not for pull requests
   workflow_dispatch:
 
 jobs:
   build-push:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     outputs:
       image: ${{ steps.meta.outputs.image }}

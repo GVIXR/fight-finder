@@ -1,5 +1,7 @@
 # Agent A Verification — Design vs Inventory
 
+> **Historical planning document.** The migration was built differently; `supabase/migrations/` is the truth.
+
 **Role:** Agent A (Repository & Data Research) verification of Agent B's Stage 0 design.
 **Baseline:** `2492a84` (Agent B docs) plus the `create_sparring_request` RPC row added during verification; source inventory `c10d101`.
 **Status:** Blueprint-only consistency check. No DDL, migration, data import, auth change, deployment, or spend. This is not Agent C/2's independent review and is not runtime proof.

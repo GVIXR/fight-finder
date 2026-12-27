@@ -1,5 +1,7 @@
 # Target Architecture — Full Supabase Backend
 
+> **Historical planning document.** The migration was built differently; `supabase/migrations/` is the truth.
+
 **Agent B — Architecture & Migration Design**
 **Status:** Stage 0 blueprint only. No DDL, migration, data import, auth change, deployment, release, or spend.
 **Baseline:** `c10d101` (main), which includes Agent A's `docs/supabase/MIGRATION-INVENTORY.md`.

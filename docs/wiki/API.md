@@ -1,5 +1,8 @@
 # API
 
+> **Outdated:** this describes the previous Express + SQLite backend. The app now runs on Supabase; see
+> the README and `HANDOFF.md`.
+
 Base: `http://localhost:8080/api/v1` (dev). All data routes require `Authorization: Bearer <accessToken>`.
 Bodies are JSON and validated with zod (400 with a readable message on failure). Errors return
 `{ "error": "<code>" }` optionally with `message`. Status codes: 400 validation, 401 auth,

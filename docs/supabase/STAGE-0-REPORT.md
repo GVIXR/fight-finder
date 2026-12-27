@@ -1,5 +1,7 @@
 # Stage 0 Final Report — Full Supabase Migration Blueprint
 
+> **Historical planning document.** The migration was built differently; `supabase/migrations/` is the truth.
+
 **Status:** Blueprint and reviews complete enough for PO decision; **independent Agent C/2 reviews were not performed** because both delegated subagents failed with HTTP 402 (daily usage used up; resets 2026-12-25 01:47 UTC). The two review docs are Noesis self-reviews, explicitly not independent. The work order's acceptance criterion "Agent C and Agent 2 have provided review" is therefore **not fully met**.
 **Baseline:** `2492a84` + Agent A verification/`create_sparring_request` RPC patch; inventory `c10d101`.
 **No DDL/migration/data import/auth change/deploy/release/spend was performed.** Supabase was read-only for catalog checks.

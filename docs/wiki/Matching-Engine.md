@@ -1,5 +1,8 @@
 # Matching Engine
 
+> **Outdated:** this describes the previous Express + SQLite backend. The app now runs on Supabase; see
+> the README and `HANDOFF.md`.
+
 `server/src/lib/matching.ts` — pure functions, no I/O, fully unit-tested.
 
 ## Inputs (two fighter profiles)

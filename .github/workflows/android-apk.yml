@@ -23,6 +23,7 @@ on:
       smoke_password:
         description: Its password (visible in logs; delete the account afterwards)
   push:
+    branches: [main]
     tags: ['v*']
 
 jobs:

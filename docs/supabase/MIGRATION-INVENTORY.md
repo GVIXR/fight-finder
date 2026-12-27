@@ -1,5 +1,7 @@
 # Fight Finder — Supabase Migration Inventory (Stage 0)
 
+> **Historical planning document.** The migration was built differently; `supabase/migrations/` is the truth.
+
 **Agent A — Repository & Data Research**
 **Status:** blueprint only. No application code, database, Supabase project, or deployment was changed.
 **Baseline:** `ff5b837` (main), 2026-12-24.

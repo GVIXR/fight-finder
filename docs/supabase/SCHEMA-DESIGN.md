@@ -1,5 +1,7 @@
 # Target Schema Design — Full Supabase Backend
 
+> **Historical planning document.** The migration was built differently; `supabase/migrations/` is the truth.
+
 **Agent B — Architecture & Migration Design**
 **Status:** Stage 0 blueprint only. No DDL/migration executed; this is a design, not applied schema.
 **Baseline:** `c10d101`; source: `MIGRATION-INVENTORY.md` (SQLite v1–v5, 15 tables).
