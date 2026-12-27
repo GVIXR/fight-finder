@@ -1,5 +1,8 @@
 # Architecture
 
+> **Outdated:** this describes the previous Express + SQLite backend. The app now runs on Supabase; see
+> the README and `HANDOFF.md`.
+
 ```
 Browser/PWA (React)  ──HTTP/JSON──►  API (Express + TypeScript, /api/v1)
                                         │

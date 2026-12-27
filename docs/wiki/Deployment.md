@@ -1,5 +1,8 @@
 # Deployment
 
+> **Outdated:** this describes the previous Express + SQLite backend. The app now runs on Supabase; see
+> the README and `HANDOFF.md`.
+
 Single origin: one Node process serves `/api/v1` and `web/dist` (SPA fallback) with SQLite on
 persistent storage. No paid services required. For production, run behind a reverse proxy
 (nginx/Caddy) or a container platform with a persistent volume.

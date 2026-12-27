@@ -1,5 +1,8 @@
 # API reference — Fight Finder (`/api/v1`)
 
+> **Outdated:** this describes the previous Express + SQLite backend. The app now runs on Supabase; see
+> the README and `HANDOFF.md`.
+
 Base: `http://localhost:8080/api/v1` (dev). Auth: `Authorization: Bearer <accessToken>`.
 All request bodies are JSON and validated with zod (400 with a readable message on failure).
 All data routes require authentication (privacy-first MVP). Errors return `{ "error": "<code>" }`

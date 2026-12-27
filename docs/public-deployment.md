@@ -1,5 +1,8 @@
 # Public deployment (single origin: API + static web, persistent SQLite, HTTPS)
 
+> **Outdated:** this describes the previous Express + SQLite backend. The app now runs on Supabase; see
+> the README and `HANDOFF.md`.
+
 The app is designed for **one origin**: the Node server serves `web/dist` and `/api/v1`,
 so the Android WebView and the browser use the same origin (no CORS, no mixed content).
 SQLite lives in `/data` (persistent volume). HTTPS is terminated by Caddy (automatic TLS).

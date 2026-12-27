@@ -1,5 +1,7 @@
 # Auth Migration Plan — Full Supabase Backend
 
+> **Historical planning document.** The migration was built differently; `supabase/migrations/` is the truth.
+
 **Agent B — Architecture & Migration Design**
 **Status:** Stage 0 blueprint only. No auth changes, no user creation, no password import, no deployment.
 **Baseline:** `c10d101`; source: `MIGRATION-INVENTORY.md` §8 (scrypt/tokens), `SCHEMA-DESIGN.md` §6.

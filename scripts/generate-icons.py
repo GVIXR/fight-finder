@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Generates every app icon (web SVG/PNG and Android vectors) from the artwork in web/src/fx.tsx.
+"""Generates every app icon (web SVG/PNG and Android vectors) from the red star on a cream card.
+
+Android vectors are not SVG: <g>, <rect>, transform and fill="" are ignored there. Edit the shapes here.
 
 Run: python3 scripts/generate-icons.py (requires `pip install playwright` and Chromium).
 """
@@ -10,28 +12,27 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / 'web' / 'public'
 RES = ROOT / 'android' / 'app' / 'src' / 'main' / 'res'
-INK, RED, YELLOW, CREAM = '#14090a', '#ea3424', '#ffc531', '#fff4dc'
+DARK, RED, CREAM = '#0b0f14', '#e11d2e', '#fff4e2'
 
-# (scale, x, y) on a 108-unit canvas; the art stays inside Android's 66-unit safe circle.
-BURST, GLOVE = (0.66, 21, 21), (0.4, 29, 33.5)
-# (group, path, fill, stroke, stroke width)
+# (scale, x, y) on a 108-unit canvas; the art stays inside the area Android always shows.
+CARD, STAR = (0.12, 23.28, 23.28), (0.264, -20.45, 8.59)
+STAR_PATH = ('M250,118c-12,0 -22,10 -22,22l4,20l-22,12l22,12l-4,20c0,12 10,22 22,22l20,-4l12,22l12,-22l20,4c12,0 22,-10 22,-22'
+             'l-4,-20l22,-12l-22,-12l4,-20c0,-12 -10,-22 -22,-22l-20,4l-12,-22l-12,22l-20,-4z')
+# (group, path, fill)
 SHAPES = [
-    (BURST, 'M50,2L60,24L82,10L77,35L98,42L79,55L95,76L68,71L66,97L50,78L33,96L31,71L5,77L21,55L2,42L24,35L18,10L40,24Z', YELLOW, INK, 5),
-    (GLOVE, 'M13,34H29A7,7 0 0 1 36,41V67A7,7 0 0 1 29,74H13A7,7 0 0 1 6,67V41A7,7 0 0 1 13,34Z', CREAM, INK, 6),
-    (GLOVE, 'M34,28C46,8 92,6 108,30C120,50 114,78 88,86C68,92 46,90 34,76Z', RED, INK, 6),
-    (GLOVE, 'M58,52C60,38 88,36 90,50C91,62 76,68 58,64', RED, INK, 6),
+    (CARD, 'M118,34H394A84,84 0 0 1 478,118V394A84,84 0 0 1 394,478H118A84,84 0 0 1 34,394V118A84,84 0 0 1 118,34Z', CREAM),
+    (STAR, STAR_PATH, RED),
 ]
-# Themed icons are a single colour, so the glove is drawn as an outline.
-MONO = [(((0.55), 21, 26.5), path, None, '#ffffff', 7) for _, path, *_ in SHAPES[1:]]
+MONO = [((0.33, -39.06, -2.76), STAR_PATH, '#ffffff')]  # themed icons are a single colour
 
 
 def svg(body_scale=1.0, radius=0):
     shapes = ''.join(
-        f'<path transform="translate({x} {y}) scale({s})" d="{d}" fill="{fill}" stroke="{stroke}" stroke-width="{w}"/>'
-        for (s, x, y), d, fill, stroke, w in SHAPES)
+        f'<path transform="translate({x} {y}) scale({s})" d="{d}" fill="{fill}"/>'
+        for (s, x, y), d, fill in SHAPES)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">'
-            f'<rect width="108" height="108" rx="{radius}" fill="{RED}"/>'
-            f'<g transform="translate(54 54) scale({body_scale}) translate(-54 -54)" stroke-linejoin="round" stroke-linecap="round">{shapes}</g></svg>\n')
+            f'<rect width="108" height="108" rx="{radius}" fill="{DARK}"/>'
+            f'<g transform="translate(54 54) scale({body_scale}) translate(-54 -54)">{shapes}</g></svg>\n')
 
 
 def vector(shapes, size=108, background=False, scale=1.0):
@@ -39,21 +40,19 @@ def vector(shapes, size=108, background=False, scale=1.0):
            '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
            f'  android:width="{size}dp" android:height="{size}dp"', '  android:viewportWidth="108" android:viewportHeight="108">']
     if background:
-        out.append(f'  <path android:fillColor="{RED}" android:pathData="M0,0h108v108h-108z" />')
+        out.append(f'  <path android:fillColor="{DARK}" android:pathData="M0,0h108v108h-108z" />')
     out.append(f'  <group android:pivotX="54" android:pivotY="54" android:scaleX="{scale}" android:scaleY="{scale}">')
-    for (s, x, y), d, fill, stroke, width in shapes:
-        fill_attr = f'android:fillColor="{fill}" ' if fill else ''
+    for (s, x, y), d, fill in shapes:
         out += [f'    <group android:translateX="{x}" android:translateY="{y}" android:scaleX="{s}" android:scaleY="{s}">',
-                f'      <path {fill_attr}android:strokeColor="{stroke}" android:strokeWidth="{width}"',
-                f'        android:strokeLineJoin="round" android:strokeLineCap="round" android:pathData="{d}" />', '    </group>']
+                f'      <path android:fillColor="{fill}" android:pathData="{d}" />', '    </group>']
     return '\n'.join([*out, '  </group>', '</vector>', ''])
 
 
-(PUBLIC / 'icon.svg').write_text(svg(1.4, 24))
-(PUBLIC / 'icon-maskable.svg').write_text(svg(1.05))
+(PUBLIC / 'icon.svg').write_text(svg(1.75, 24))
+(PUBLIC / 'icon-maskable.svg').write_text(svg(1.15))
 (RES / 'drawable' / 'ic_launcher_foreground.xml').write_text(vector(SHAPES))
 (RES / 'drawable' / 'ic_launcher_monochrome.xml').write_text(vector(MONO))
-(RES / 'mipmap-anydpi' / 'ic_launcher.xml').write_text(vector(SHAPES, 48, True, 1.4))
+(RES / 'mipmap-anydpi' / 'ic_launcher.xml').write_text(vector(SHAPES, 48, True, 1.6))
 
 with sync_playwright() as p:
     page = p.chromium.launch().new_page()

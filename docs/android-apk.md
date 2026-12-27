@@ -3,7 +3,7 @@
 The Android app bundles the existing React frontend inside the APK (served to a WebView from
 app assets) and talks to Supabase; `PWA_URL` is the Supabase project URL. The UI opens without a server;
 login and all data need the backend. It is an installable APK
-(package `com.gvixr.fightfinder`, app name **Fight Finder**, versionName `1.4.0`).
+(package `com.gvixr.fightfinder`, app name **Fight Finder**, versionName `1.4.1`).
 
 ## Requirements
 
@@ -66,8 +66,8 @@ The app talks to Supabase (Auth + the `api` database function; see `supabase/mig
 - Apply schema changes: `DATABASE_URL=<session pooler url> python3 scripts/supabase-apply.py`
 - Backend check: `scripts/supabase-smoke.py` (needs `DATABASE_URL`)
 - Legacy test data was copied with `scripts/supabase-import.py`; those profiles have no login.
-- Not available yet: completing a password reset (needs a hosted reset page) and reliable
-  e-mail delivery (needs custom SMTP in Supabase).
+- Password reset needs a dashboard setting (`docs/supabase/PASSWORD-RESET.md`); reliable e-mail
+  delivery needs custom SMTP in Supabase.
 
 ## Security notes
 

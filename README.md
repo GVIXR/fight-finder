@@ -2,6 +2,8 @@
 
 **Find the right rounds, agreed before you arrive.**
 
+> **Continuing this project?** Read [HANDOFF.md](HANDOFF.md) first: open tasks, missing setup and rules.
+
 Fight Finder is a web platform for adult combat-sports practitioners to discover fighters,
 find sparring partners with structured, mutually-consented terms, join crews/clubs, and explore
 organized combat-sports events. It is a mobile-first React PWA and Android app on a Supabase

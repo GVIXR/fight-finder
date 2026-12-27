@@ -1,5 +1,8 @@
 # Architecture — Fight Finder
 
+> **Outdated:** this describes the previous Express + SQLite backend. The app now runs on Supabase; see
+> the README and `HANDOFF.md`.
+
 ## Overview
 
 Fight Finder is a two-application monorepo: a REST API (Express + TypeScript) and a React PWA
